@@ -80,7 +80,153 @@ const getOrCreateFallbackUid = () => {
     window.localStorage.setItem(STORAGE_FALLBACK_UID_KEY, created);
     return created;
   } catch (e) {
-    return `guest_${Date.now().toString(36)}`; } };  // URL文字列だけを安全に抽出（正規表現・バックスラッシュ不使用） const extractHttpUrl = (raw) => { if (!raw \vert{}\vert{} typeof raw !== 'string') return ''; const trimmed = raw.trim(); const httpsIdx = trimmed.indexOf('https://'); const httpIdx = trimmed.indexOf('http://'); const startIdx = httpsIdx !== -1 ? httpsIdx : httpIdx; if (startIdx === -1) { return trimmed.split('#')[0].trim(); } let sub = trimmed.slice(startIdx); const delimiters = [' ', IDEOGRAPHIC_SPACE, '"', "'", '<', '>', NL, CR]; delimiters.forEach((sep) => { const idx = sub.indexOf(sep); if (idx !== -1) { sub = sub.slice(0, idx); } }); return sub.split('#')[0].trim(); };  const detectSandboxUrl = (url) => { if (!url \vert{}\vert{} typeof url !== 'string') return false; const lower = url.toLowerCase(); return ( lower.includes('usercontent.goog') \vert{}\vert{} lower.includes('scf.usercontent') \vert{}\vert{} lower.includes('googleusercontent.com') \vert{}\vert{} lower.includes('sandbox') \vert{}\vert{} lower.includes('about:srcdoc') \vert{}\vert{} lower.startsWith('blob:') \vert{}\vert{} lower.startsWith('data:') ); };  const detectPrivateEditorUrl = (url) => { if (!url \vert{}\vert{} typeof url !== 'string') return false; const lower = url.toLowerCase(); return ( lower.includes('gemini.google.com/app') \vert{}\vert{} (lower.includes('gemini.google.com/u/') && lower.includes('/app')) ); };  const isBarePlatformOrigin = (url) => { try { const parsed = new URL(url); const host = parsed.hostname.toLowerCase(); if ( (host === 'gemini.google.com' \vert{}\vert{} host === 'aistudio.google.com') && (parsed.pathname === '/' \vert{}\vert{} !parsed.pathname) ) { return true; } return false; } catch (e) { return true; } };  const classifyPublicUrl = (rawInput) => { const cleanUrl = extractHttpUrl(rawInput); if (!cleanUrl) { return { status: 'empty', cleanUrl: '', message: '' }; } if (detectSandboxUrl(cleanUrl)) { return { status: 'sandbox', cleanUrl, message: 'プレビュー専用の一時URLのため、外部スマホで読み取ると404エラーになります。公開URLを貼り付けてください。', }; } if (detectPrivateEditorUrl(cleanUrl)) { return { status: 'private', cleanUrl, message: '編集画面URL（/app/）はあなた専用のため外部スマホでは開けません。GitHub Pages等の公開URLをご利用ください。', }; } let parsed = null; try { parsed = new URL(cleanUrl); } catch (e) { return { status: 'invalid', cleanUrl, message: 'https:// から始まる完全なURLを貼り付けてください。', }; } if ( (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') \vert{}\vert{} isBarePlatformOrigin(cleanUrl) ) { return { status: 'invalid', cleanUrl, message: '有効な公開URL（https://...）を貼り付けてください。', }; } return { status: 'valid', cleanUrl, message: '' }; };  const getAutoDetectedPublicUrl = () => { if (typeof window === 'undefined') return ''; const currentCheck = classifyPublicUrl( window.location.href.split('#')[0].split('?')[0] ); if (currentCheck.status === 'valid') { return currentCheck.cleanUrl; } if (typeof document !== 'undefined' && document.referrer) { const refCheck = classifyPublicUrl(document.referrer); if (refCheck.status === 'valid') { return refCheck.cleanUrl; } } return ''; };  // Firebase設定テキスト（const firebaseConfig = { ... }）からの安全な値抽出 const extractConfigField = (text, fieldName) => { if (!text \vert{}\vert{} typeof text !== 'string') return ''; const idx = text.indexOf(fieldName); if (idx === -1) return ''; const afterKey = text.slice(idx + fieldName.length); const colonIdx = afterKey.indexOf(':'); if (colonIdx === -1) return ''; const afterColon = afterKey.slice(colonIdx + 1).trim(); const quoteChar = afterColon[0]; if (quoteChar !== '"' && quoteChar !== "'") return ''; const endQuoteIdx = afterColon.indexOf(quoteChar, 1); if (endQuoteIdx === -1) return ''; return afterColon.slice(1, endQuoteIdx).trim(); };  const parsePastedFirebaseConfig = (rawText) => { const apiKey = extractConfigField(rawText, 'apiKey'); const projectId = extractConfigField(rawText, 'projectId'); const authDomain = extractConfigField(rawText, 'authDomain') \vert{}\vert{} (projectId ? `${projectId}.firebaseapp.com` : '');
+    return `guest_${Date.now().toString(36)}`;
+  }
+};
+
+// URL文字列だけを安全に抽出（正規表現・バックスラッシュ不使用）
+const extractHttpUrl = (raw) => {
+  if (!raw || typeof raw !== 'string') return '';
+  const trimmed = raw.trim();
+  const httpsIdx = trimmed.indexOf('https://');
+  const httpIdx = trimmed.indexOf('http://');
+  const startIdx = httpsIdx !== -1 ? httpsIdx : httpIdx;
+  if (startIdx === -1) {
+    return trimmed.split('#')[0].trim();
+  }
+  let sub = trimmed.slice(startIdx);
+  const delimiters = [' ', IDEOGRAPHIC_SPACE, '"', "'", '<', '>', NL, CR];
+  delimiters.forEach((sep) => {
+    const idx = sub.indexOf(sep);
+    if (idx !== -1) {
+      sub = sub.slice(0, idx);
+    }
+  });
+  return sub.split('#')[0].trim();
+};
+
+const detectSandboxUrl = (url) => {
+  if (!url || typeof url !== 'string') return false;
+  const lower = url.toLowerCase();
+  return (
+    lower.includes('usercontent.goog') ||
+    lower.includes('scf.usercontent') ||
+    lower.includes('googleusercontent.com') ||
+    lower.includes('sandbox') ||
+    lower.includes('about:srcdoc') ||
+    lower.startsWith('blob:') ||
+    lower.startsWith('data:')
+  );
+};
+
+const detectPrivateEditorUrl = (url) => {
+  if (!url || typeof url !== 'string') return false;
+  const lower = url.toLowerCase();
+  return (
+    lower.includes('gemini.google.com/app') ||
+    (lower.includes('gemini.google.com/u/') && lower.includes('/app'))
+  );
+};
+
+const isBarePlatformOrigin = (url) => {
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.toLowerCase();
+    if (
+      (host === 'gemini.google.com' || host === 'aistudio.google.com') &&
+      (parsed.pathname === '/' || !parsed.pathname)
+    ) {
+      return true;
+    }
+    return false;
+  } catch (e) {
+    return true;
+  }
+};
+
+const classifyPublicUrl = (rawInput) => {
+  const cleanUrl = extractHttpUrl(rawInput);
+  if (!cleanUrl) {
+    return { status: 'empty', cleanUrl: '', message: '' };
+  }
+  if (detectSandboxUrl(cleanUrl)) {
+    return {
+      status: 'sandbox',
+      cleanUrl,
+      message:
+        'プレビュー専用の一時URLのため、外部スマホで読み取ると404エラーになります。公開URLを貼り付けてください。',
+    };
+  }
+  if (detectPrivateEditorUrl(cleanUrl)) {
+    return {
+      status: 'private',
+      cleanUrl,
+      message:
+        '編集画面URL（/app/）はあなた専用のため外部スマホでは開けません。GitHub Pages等の公開URLをご利用ください。',
+    };
+  }
+  let parsed = null;
+  try {
+    parsed = new URL(cleanUrl);
+  } catch (e) {
+    return {
+      status: 'invalid',
+      cleanUrl,
+      message: 'https:// から始まる完全なURLを貼り付けてください。',
+    };
+  }
+  if (
+    (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
+    isBarePlatformOrigin(cleanUrl)
+  ) {
+    return {
+      status: 'invalid',
+      cleanUrl,
+      message: '有効な公開URL（https://...）を貼り付けてください。',
+    };
+  }
+  return { status: 'valid', cleanUrl, message: '' };
+};
+
+const getAutoDetectedPublicUrl = () => {
+  if (typeof window === 'undefined') return '';
+  const currentCheck = classifyPublicUrl(
+    window.location.href.split('#')[0].split('?')[0]
+  );
+  if (currentCheck.status === 'valid') {
+    return currentCheck.cleanUrl;
+  }
+  if (typeof document !== 'undefined' && document.referrer) {
+    const refCheck = classifyPublicUrl(document.referrer);
+    if (refCheck.status === 'valid') {
+      return refCheck.cleanUrl;
+    }
+  }
+  return '';
+};
+
+// Firebase設定テキスト（const firebaseConfig = { ... }）からの安全な値抽出
+const extractConfigField = (text, fieldName) => {
+  if (!text || typeof text !== 'string') return '';
+  const idx = text.indexOf(fieldName);
+  if (idx === -1) return '';
+  const afterKey = text.slice(idx + fieldName.length);
+  const colonIdx = afterKey.indexOf(':');
+  if (colonIdx === -1) return '';
+  const afterColon = afterKey.slice(colonIdx + 1).trim();
+  const quoteChar = afterColon[0];
+  if (quoteChar !== '"' && quoteChar !== "'") return '';
+  const endQuoteIdx = afterColon.indexOf(quoteChar, 1);
+  if (endQuoteIdx === -1) return '';
+  return afterColon.slice(1, endQuoteIdx).trim();
+};
+
+const parsePastedFirebaseConfig = (rawText) => {
+  const apiKey = extractConfigField(rawText, 'apiKey');
+  const projectId = extractConfigField(rawText, 'projectId');
+  const authDomain =
+    extractConfigField(rawText, 'authDomain') ||
+    (projectId ? `${projectId}.firebaseapp.com` : '');
   const appIdVal = extractConfigField(rawText, 'appId');
 
   if (!apiKey || !projectId) return null;
@@ -94,7 +240,34 @@ const encodeFirebaseCfgParam = (cfg) => {
   try {
     const compact = { k: cfg.apiKey, p: cfg.projectId };
     if (cfg.appId) compact.a = cfg.appId;
-    if (cfg.authDomain && cfg.authDomain !== `${cfg.projectId}.firebaseapp.com`) { compact.d = cfg.authDomain; } return btoa(JSON.stringify(compact)) .split('+') .join('-') .split('/') .join('_') .split('=') .join(''); } catch (e) { return ''; } };  const decodeFirebaseCfgParam = (encoded) => { if (!encoded \vert{}\vert{} typeof encoded !== 'string') return null; try { let b64 = encoded.trim().split('-').join('+').split('_').join('/'); while (b64.length \% 4 !== 0) { b64 += '='; } const parsed = JSON.parse(atob(b64)); if (!parsed \vert{}\vert{} !parsed.k \vert{}\vert{} !parsed.p) return null; const cfg = { apiKey: parsed.k, projectId: parsed.p, authDomain: parsed.d \vert{}\vert{} `${parsed.p}.firebaseapp.com`,
+    if (cfg.authDomain && cfg.authDomain !== `${cfg.projectId}.firebaseapp.com`) {
+      compact.d = cfg.authDomain;
+    }
+    return btoa(JSON.stringify(compact))
+      .split('+')
+      .join('-')
+      .split('/')
+      .join('_')
+      .split('=')
+      .join('');
+  } catch (e) {
+    return '';
+  }
+};
+
+const decodeFirebaseCfgParam = (encoded) => {
+  if (!encoded || typeof encoded !== 'string') return null;
+  try {
+    let b64 = encoded.trim().split('-').join('+').split('_').join('/');
+    while (b64.length % 4 !== 0) {
+      b64 += '=';
+    }
+    const parsed = JSON.parse(atob(b64));
+    if (!parsed || !parsed.k || !parsed.p) return null;
+    const cfg = {
+      apiKey: parsed.k,
+      projectId: parsed.p,
+      authDomain: parsed.d || `${parsed.p}.firebaseapp.com`,
     };
     if (parsed.a) cfg.appId = parsed.a;
     return cfg;
@@ -682,9 +855,56 @@ const BeerBubblesBackground = React.memo(({ paused = false }) => {
     () =>
       Array.from({ length: 20 }).map((_, i) => ({
         id: i,
-        left: `${(i * 19 + 7) \% 96}\%`, size: 6 + (i \% 5) * 5, duration: 6 + (i \% 6) * 2.2, delay: (i \% 7) * 0.9, })), [] );  if (paused) return null;  return ( <div className="fixed inset-0 pointer-events-none overflow-hidden z-0"> {bubbles.map((b) => ( <div key={b.id} className="absolute bottom-[-30px] rounded-full bg-amber-200/30 border border-amber-100/40" style={{ left: b.left, width: `${b.size}px`,
-            height: `${b.size}px`, animation: `riseBubble ${b.duration}s infinite ease-in`,
-            animationDelay: `${b.delay}s`, }} /> ))} </div> ); });  const VictoryConfetti = React.memo(({ fading = false }) => { const pieces = useMemo(() => { const isMobile = typeof window !== 'undefined' && window.innerWidth < 640; const count = isMobile ? 56 : 100; const colors = [ '#FFD700', '#F59E0B', '#FEF08A', '#FFFFFF', '#FB7185', '#38BDF8', '#A855F7', '#34D399', ]; const emojis = ['🍺', '🍻', '👑', '✨', '🎉']; return Array.from({ length: count }).map((_, i) => ({ id: i, isEmoji: i \% 8 === 0, emoji: emojis[i \% emojis.length], left: `${(i * 13.7) % 100}%`,
+        left: `${(i * 19 + 7) % 96}%`,
+        size: 6 + (i % 5) * 5,
+        duration: 6 + (i % 6) * 2.2,
+        delay: (i % 7) * 0.9,
+      })),
+    []
+  );
+
+  if (paused) return null;
+
+  return (
+    <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
+      {bubbles.map((b) => (
+        <div
+          key={b.id}
+          className="absolute bottom-[-30px] rounded-full bg-amber-200/30 border border-amber-100/40"
+          style={{
+            left: b.left,
+            width: `${b.size}px`,
+            height: `${b.size}px`,
+            animation: `riseBubble ${b.duration}s infinite ease-in`,
+            animationDelay: `${b.delay}s`,
+          }}
+        />
+      ))}
+    </div>
+  );
+});
+
+const VictoryConfetti = React.memo(({ fading = false }) => {
+  const pieces = useMemo(() => {
+    const isMobile =
+      typeof window !== 'undefined' && window.innerWidth < 640;
+    const count = isMobile ? 56 : 100;
+    const colors = [
+      '#FFD700',
+      '#F59E0B',
+      '#FEF08A',
+      '#FFFFFF',
+      '#FB7185',
+      '#38BDF8',
+      '#A855F7',
+      '#34D399',
+    ];
+    const emojis = ['🍺', '🍻', '👑', '✨', '🎉'];
+    return Array.from({ length: count }).map((_, i) => ({
+      id: i,
+      isEmoji: i % 8 === 0,
+      emoji: emojis[i % emojis.length],
+      left: `${(i * 13.7) % 100}%`,
       color: colors[i % colors.length],
       size: 9 + (i % 6) * 3,
       duration: 2.2 + (i % 5) * 0.65,
@@ -717,7 +937,7 @@ const BeerBubblesBackground = React.memo(({ paused = false }) => {
           style={{
             top: fw.top,
             left: fw.left,
-            boxShadow: `0 0 30px ${fw.color}, inset 0 0 25px${fw.color}`,
+            boxShadow: `0 0 30px ${fw.color}, inset 0 0 25px ${fw.color}`,
             border: `4px dotted ${fw.color}`,
             animation: `fireworkBurst 2.2s infinite ease-out`,
             animationDelay: fw.delay,
@@ -744,9 +964,11 @@ const BeerBubblesBackground = React.memo(({ paused = false }) => {
             className="absolute top-[-20px] rounded-sm shadow-sm"
             style={{
               left: p.left,
-              width: `${p.size}px`, height: `${p.size * 1.7}px`,
+              width: `${p.size}px`,
+              height: `${p.size * 1.7}px`,
               backgroundColor: p.color,
-              transform: `rotate(${p.rotate}deg)`, animation: `fallConfetti ${p.duration}s infinite linear`,
+              transform: `rotate(${p.rotate}deg)`,
+              animation: `fallConfetti ${p.duration}s infinite linear`,
               animationDelay: `${p.delay}s`,
             }}
           />
@@ -866,7 +1088,24 @@ const CupRevealCutInModal = ({ cutIn, onClose }) => {
 
           {isPlayerView ? (
             <div
-              className={`rounded-3xl p-5 border-4 shadow-2xl ${ isCorrect ? 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 border-emerald-200 text-white' : 'bg-gradient-to-br from-rose-700 via-red-700 to-stone-900 border-rose-300 text-rose-50' }`} style={{ animation: isCorrect ? 'stampSlam 0.5s cubic-bezier(0.18, 1.4, 0.36, 1) forwards' : 'shakeHard 0.25s 2', }} > <div className="text-5xl sm:text-6xl font-black mb-1 drop-shadow-md"> {isCorrect ? '⭕ 大正解！！' : '❌ 残念っ！！'} </div> <div className="text-sm sm:text-base font-extrabold opacity-95"> {isCorrect ? 'キターーー！！鳥肌モノの「神の舌」です！！✨' : `あなたの予想「${myGuess || '未回答'}」…くぅ〜惜しい！！`}
+              className={`rounded-3xl p-5 border-4 shadow-2xl ${
+                isCorrect
+                  ? 'bg-gradient-to-br from-emerald-500 via-green-500 to-teal-600 border-emerald-200 text-white'
+                  : 'bg-gradient-to-br from-rose-700 via-red-700 to-stone-900 border-rose-300 text-rose-50'
+              }`}
+              style={{
+                animation: isCorrect
+                  ? 'stampSlam 0.5s cubic-bezier(0.18, 1.4, 0.36, 1) forwards'
+                  : 'shakeHard 0.25s 2',
+              }}
+            >
+              <div className="text-5xl sm:text-6xl font-black mb-1 drop-shadow-md">
+                {isCorrect ? '⭕ 大正解！！' : '❌ 残念っ！！'}
+              </div>
+              <div className="text-sm sm:text-base font-extrabold opacity-95">
+                {isCorrect
+                  ? 'キターーー！！鳥肌モノの「神の舌」です！！✨'
+                  : `あなたの予想「${myGuess || '未回答'}」…くぅ〜惜しい！！`}
               </div>
             </div>
           ) : (
@@ -967,7 +1206,8 @@ const getPersonalizedComment = (playerResult) => {
     return {
       isMagicTongue: true,
       badge: '✨ 幻のテイスター賞 ✨',
-      mainComment: `飲んでもいないビールの味を感じるなんて魔法の舌ですね！（選んだ幻のビール：${playerResult.dummyBeerName}）`, subComment: `カップ${playerResult.pickedDummyCups.join(
+      mainComment: `飲んでもいないビールの味を感じるなんて魔法の舌ですね！（選んだ幻のビール：${playerResult.dummyBeerName}）`,
+      subComment: `カップ${playerResult.pickedDummyCups.join(
         '・'
       )}には実は注がれていなかった1本でした！想像力とビール愛が豊かすぎます🍺`,
     };
@@ -1084,7 +1324,33 @@ const GrandFinaleOverlay = ({
           <h2 className="text-3xl sm:text-5xl font-black text-yellow-300 drop-shadow-[0_0_25px_rgba(253,224,71,0.9)] leading-tight">
             {isHostView
               ? '栄光の「初代ビール王」に輝くのは……！？'
-              : `${myResult?.nickname \vert{}\vert{} 'あなた'} さんの最終順位は……！？`} </h2> <div className="text-lg sm:text-2xl font-black text-white tracking-[0.3em] animate-pulse"> ドドドドドドドドド……！！ </div> </div> )}  {stage === 'climax' && ( <div className="relative z-40 w-full max-w-xl text-center" style={{ animation: 'slamDown 0.55s cubic-bezier(0.18, 1.35, 0.36, 1) forwards', }} > {isHostView ? ( <div className="rounded-3xl p-7 sm:p-9 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-amber-950 border-4 border-white shadow-[0_0_100px_rgba(251,191,36,0.95)] space-y-5"> <div className="w-24 h-24 mx-auto rounded-full bg-white flex items-center justify-center shadow-2xl border-4 border-yellow-300 animate-bounce"> <Crown className="w-14 h-14 text-amber-600 fill-amber-400" /> </div> <div className="text-sm font-black tracking-widest uppercase bg-amber-950 text-yellow-300 inline-block px-4 py-1 rounded-full"> 🏆 GRAND CHAMPION 🏆 </div> <h2 className="text-3xl sm:text-5xl font-black text-amber-950 leading-tight"> 栄光の第1位は… <br /> {topWinners.map((w) => `「${w.nickname}」`).join(' ＆ ')} さん！！
+              : `${myResult?.nickname || 'あなた'} さんの最終順位は……！？`}
+          </h2>
+          <div className="text-lg sm:text-2xl font-black text-white tracking-[0.3em] animate-pulse">
+            ドドドドドドドドド……！！
+          </div>
+        </div>
+      )}
+
+      {stage === 'climax' && (
+        <div
+          className="relative z-40 w-full max-w-xl text-center"
+          style={{
+            animation: 'slamDown 0.55s cubic-bezier(0.18, 1.35, 0.36, 1) forwards',
+          }}
+        >
+          {isHostView ? (
+            <div className="rounded-3xl p-7 sm:p-9 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-amber-950 border-4 border-white shadow-[0_0_100px_rgba(251,191,36,0.95)] space-y-5">
+              <div className="w-24 h-24 mx-auto rounded-full bg-white flex items-center justify-center shadow-2xl border-4 border-yellow-300 animate-bounce">
+                <Crown className="w-14 h-14 text-amber-600 fill-amber-400" />
+              </div>
+              <div className="text-sm font-black tracking-widest uppercase bg-amber-950 text-yellow-300 inline-block px-4 py-1 rounded-full">
+                🏆 GRAND CHAMPION 🏆
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-black text-amber-950 leading-tight">
+                栄光の第1位は…
+                <br />
+                {topWinners.map((w) => `「${w.nickname}」`).join(' ＆ ')} さん！！
               </h2>
               <div className="text-2xl font-black bg-white/90 rounded-2xl py-3 px-4 shadow-inner">
                 驚異の 5問中 {topWinners[0]?.correctCount ?? 0}問正解！！🍻
@@ -1275,7 +1541,504 @@ export default function App() {
       const appName =
         initialFb.source === 'env'
           ? '[DEFAULT]'
-          : `beer_app_${activeFirebaseConfig.projectId}`; const existing = getApps().find((a) => a.name === appName); const fbApp = existing ? existing : appName === '[DEFAULT]' ? getApps().length > 0 ? getApp() : initializeApp(activeFirebaseConfig) : initializeApp(activeFirebaseConfig, appName); return { auth: getAuth(fbApp), db: getFirestore(fbApp), }; } catch (err) { console.error('Firebase init error:', err); return null; } }, [activeFirebaseConfig, initialFb.source]);  const db = firebaseServices?.db \vert{}\vert{} null; const auth = firebaseServices?.auth \vert{}\vert{} null;  const [authUser, setAuthUser] = useState(null); const [authLoading, setAuthLoading] = useState(Boolean(activeFirebaseConfig)); const [soundEnabled, setSoundEnabled] = useState(true); const [viewMode, setViewMode] = useState('home');  const [activeActorId, setActiveActorId] = useState(''); const [simulatedProfiles, setSimulatedProfiles] = useState([]); const [showSimBar, setShowSimBar] = useState(false);  const [roomCode, setRoomCode] = useState(''); const [roomData, setRoomData] = useState(null); const [secretAnswersData, setSecretAnswersData] = useState(null); const [participants, setParticipants] = useState([]);  const [toastMsg, setToastMsg] = useState(null);  const [setupStep, setSetupStep] = useState(1); const [sixBeers, setSixBeers] = useState([...DEFAULT_BEERS]); const [hostCupSelections, setHostCupSelections] = useState({ A: DEFAULT_BEERS[0], B: DEFAULT_BEERS[1], C: DEFAULT_BEERS[2], D: DEFAULT_BEERS[3], E: DEFAULT_BEERS[4], }); const [isCreatingRoom, setIsCreatingRoom] = useState(false);  const [isSandboxEnv, setIsSandboxEnv] = useState(false); const [baseUrlInput, setBaseUrlInput] = useState(() => getAutoDetectedPublicUrl() ); const [copiedType, setCopiedType] = useState(''); const [showUrlConfig, setShowUrlConfig] = useState(false); const [showQrZoomModal, setShowQrZoomModal] = useState(false);  // 司会者PCでF5リロードしても同じタブとして認識できるよう sessionStorage に保持 const tabSessionIdRef = useRef( (() => { try { const key = 'beer_party_tab_session_id_v1'; const saved = window.sessionStorage.getItem(key); if (saved) return saved; const created = `tab_${Date.now().toString(36)}_${Math.random() .toString(36) .slice(2, 7)}`; window.sessionStorage.setItem(key, created); return created; } catch (e) { return `tab_${Date.now().toString(36)}_${Math.random() .toString(36) .slice(2, 7)}`; } })() ); const hostedRoomCodeRef = useRef('');  // 画面のどこかを最初の一回タップした瞬間にスマホのWeb Audioロックを解除する useEffect(() => { const handleFirstInteraction = () => unlockAudioContext(); window.addEventListener('pointerdown', handleFirstInteraction, { once: true, passive: true, }); window.addEventListener('touchend', handleFirstInteraction, { once: true, passive: true, }); window.addEventListener('keydown', handleFirstInteraction, { once: true }); return () => { window.removeEventListener('pointerdown', handleFirstInteraction); window.removeEventListener('touchend', handleFirstInteraction); window.removeEventListener('keydown', handleFirstInteraction); }; }, []);  const [initialRoutingLoading, setInitialRoutingLoading] = useState( Boolean(activeFirebaseConfig) ); const [activeRoomMeta, setActiveRoomMeta] = useState(null); const manualModeSelectedRef = useRef(false); const hasAutoRoutedRef = useRef(false); const viewModeRef = useRef(viewMode); useEffect(() => { viewModeRef.current = viewMode; }, [viewMode]);  const [revealingCup, setRevealingCup] = useState(null); const [cupCutIn, setCupCutIn] = useState(null); const [finaleStage, setFinaleStage] = useState('idle'); const finaleTimersRef = useRef([]);  const [confettiPhase, setConfettiPhase] = useState('hidden'); const confettiTimersRef = useRef([]);  const [expandedPlayerId, setExpandedPlayerId] = useState(null); const [playerResultTab, setPlayerResultTab] = useState('both');  const [nicknameInput, setNicknameInput] = useState(''); const [playerChoices, setPlayerChoices] = useState({ A: '', B: '', C: '', D: '', E: '', }); const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false); const [isEditingSubmitted, setIsEditingSubmitted] = useState(false); const [playerSubmitError, setPlayerSubmitError] = useState('');  // 回答者の重複選択チェック（同じビールを複数カップで選んでいないか） const playerDuplicateInfo = useMemo(() => { const beerToCups = {}; CUP_LABELS.forEach((cup) => { const beer = playerChoices[cup]; if (beer) { if (!beerToCups[beer]) { beerToCups[beer] = []; } beerToCups[beer].push(cup); } });  const duplicateGroups = Object.entries(beerToCups) .filter(([, cups]) => cups.length > 1) .map(([beer, cups]) => ({ beer, cups }));  const duplicateCupSet = new Set(); duplicateGroups.forEach(({ cups }) => { cups.forEach((c) => duplicateCupSet.add(c)); });  return { hasDuplicates: duplicateGroups.length > 0, duplicateGroups, duplicateCupSet, }; }, [playerChoices]);  const prevRevealedCountRef = useRef(0); const prevRevealedMapRef = useRef({}); const lastProcessedRevealIdRef = useRef(null); const isInitialSnapshotRef = useRef(true); const revealTimerRef = useRef(null); const prevStatusRef = useRef(''); const soundEnabledRef = useRef(soundEnabled); useEffect(() => { soundEnabledRef.current = soundEnabled; }, [soundEnabled]);  const startConfettiWithFadeOut = (holdMs = 3400, fadeMs = 2200) => { confettiTimersRef.current.forEach((t) => clearTimeout(t)); confettiTimersRef.current = []; setConfettiPhase('active');  const tFade = setTimeout(() => { setConfettiPhase('fading'); }, holdMs);  const tHide = setTimeout(() => { setConfettiPhase('hidden'); }, holdMs + fadeMs);  confettiTimersRef.current = [tFade, tHide]; };  const fadeOutConfettiSoon = () => { setConfettiPhase((current) => { if (current === 'hidden') return 'hidden'; confettiTimersRef.current.forEach((t) => clearTimeout(t)); const tFade = setTimeout(() => { setConfettiPhase('fading'); }, 400); const tHide = setTimeout(() => { setConfettiPhase('hidden'); }, 2600); confettiTimersRef.current = [tFade, tHide]; return current; }); };  // カップ発表カットインのシーケンス（revealIdで厳密に世代管理し連続発表での競合を防止） const startCupRevealSequence = (cupLabel, beerName, revealId) => { if (!cupLabel \vert{}\vert{} !beerName) return; const effectiveId = revealId \vert{}\vert{} `${cupLabel}_${beerName}`; if (lastProcessedRevealIdRef.current === effectiveId) return; lastProcessedRevealIdRef.current = effectiveId;  if (revealTimerRef.current) { clearTimeout(revealTimerRef.current); revealTimerRef.current = null; }  setCupCutIn({ phase: 'rolling', cupLabel, beerName, revealId: effectiveId, }); playSoundEffect('drumroll', soundEnabledRef.current);  revealTimerRef.current = setTimeout(() => { setCupCutIn((prev) => { if (!prev \vert{}\vert{} prev.revealId !== effectiveId) return prev; return { ...prev, phase: 'revealed', cupLabel, beerName, }; }); setRevealingCup((prevCup) => (prevCup === cupLabel ? null : prevCup)); revealTimerRef.current = null; }, 1350); };  useEffect(() => { if (!cupCutIn \vert{}\vert{} cupCutIn.phase !== 'rolling') return; const targetId = cupCutIn.revealId; const safetyTimer = setTimeout(() => { setCupCutIn((prev) => { if (!prev \vert{}\vert{} prev.phase !== 'rolling' \vert{}\vert{} prev.revealId !== targetId) { return prev; } const resolvedBeer = prev.beerName \vert{}\vert{} roomData?.revealedAnswers?.[prev.cupLabel] \vert{}\vert{} ''; return resolvedBeer ? { ...prev, phase: 'revealed', beerName: resolvedBeer } : null; }); setRevealingCup(null); }, 2400); return () => clearTimeout(safetyTimer); }, [cupCutIn, roomData]);  const triggerGrandFinaleSequence = (options = {}) => { finaleTimersRef.current.forEach((t) => clearTimeout(t)); finaleTimersRef.current = []; if (revealTimerRef.current) { clearTimeout(revealTimerRef.current); revealTimerRef.current = null; }  setCupCutIn(null); setRevealingCup(null); setFinaleStage('intro'); playSoundEffect('suspense', soundEnabledRef.current);  const t1 = setTimeout(() => { setFinaleStage('drumroll'); }, 1100);  const t2 = setTimeout(() => { setFinaleStage('climax'); if (options.isMagicOnly) { playSoundEffect('magic', soundEnabledRef.current); } else { playSoundEffect('fanfare', soundEnabledRef.current); if (options.showConfetti !== false) { startConfettiWithFadeOut(3500, 2200); } } }, 2650);  finaleTimersRef.current = [t1, t2]; };  useEffect(() => { return () => { finaleTimersRef.current.forEach((t) => clearTimeout(t)); confettiTimersRef.current.forEach((t) => clearTimeout(t)); if (revealTimerRef.current) clearTimeout(revealTimerRef.current); }; }, []);  const showToast = (text, type = 'info') => { setToastMsg({ text, type }); setTimeout(() => { setToastMsg((prev) => (prev?.text === text ? null : prev)); }, 3500); };  // Firebase 認証初期化（匿名認証が未有効な外部FirebaseでもテストモードFirestoreへフォールバック接続可能） useEffect(() => { if (!auth) { setAuthLoading(false); setInitialRoutingLoading(false); return; }  let settled = false; const applyFallbackUser = () => { if (settled) return; settled = true; const fallbackUid = getOrCreateFallbackUid(); setAuthUser({ uid: fallbackUid, isFallback: true }); setActiveActorId((prev) => prev \vert{}\vert{} fallbackUid); setSimulatedProfiles((prev) => prev.length === 0 ? [{ id: fallbackUid, label: 'メイン端末（自分）' }] : prev ); setAuthLoading(false); };  const initAuth = async () => { try { if ( typeof __initial_auth_token !== 'undefined' && __initial_auth_token ) { await signInWithCustomToken(auth, __initial_auth_token); } else { await signInAnonymously(auth); } } catch (err) { console.warn('Auth fallback to guest UID:', err); applyFallbackUser(); } }; initAuth();  const unsub = onAuthStateChanged(auth, (user) => { if (user) { settled = true; setAuthUser(user); setActiveActorId((prev) => prev \vert{}\vert{} user.uid); setSimulatedProfiles((prev) => prev.length === 0 ? [{ id: user.uid, label: 'メイン端末（自分）' }] : prev ); setAuthLoading(false); } });  const safety = setTimeout(() => { if (!settled) applyFallbackUser(); }, 2500);  return () => { clearTimeout(safety); unsub(); }; }, [auth]);  useEffect(() => { if (typeof window === 'undefined') return;  const rawUrl = window.location.href.split('#')[0].split('?')[0]; setIsSandboxEnv(detectSandboxUrl(rawUrl));  const applyDetectedRoom = () => { const urlCfg = decodeFirebaseCfgParam(getHashAndQueryParam('cfg')); if (urlCfg && !activeFirebaseConfig) { try { window.localStorage.setItem( STORAGE_FB_CFG_KEY, JSON.stringify(urlCfg) ); } catch (e) { // ignore } setCustomFirebaseCfg(urlCfg); setActiveFirebaseConfig(urlCfg); }  const detected = extractRoomCodeFromLocation(); if (detected) { hasAutoRoutedRef.current = true; setRoomCode(detected); setViewMode('player'); setInitialRoutingLoading(false); } };  applyDetectedRoom(); window.addEventListener('hashchange', applyDetectedRoom); return () => window.removeEventListener('hashchange', applyDetectedRoom); }, [activeFirebaseConfig]);  useEffect(() => { if (!authUser \vert{}\vert{} !db) return;  const fallbackTimer = setTimeout(() => { setInitialRoutingLoading(false); }, 1800);  const configRef = doc( db, 'artifacts', appId, 'public', 'data', 'beer_meta', 'app_config' ); const unsubConfig = onSnapshot( configRef, (snap) => { if (snap.exists()) { const savedUrl = snap.data()?.publicUrl; const check = classifyPublicUrl(savedUrl); if (check.status === 'valid') { setBaseUrlInput((prev) => { const currentCheck = classifyPublicUrl(prev); return currentCheck.status === 'valid' ? prev : check.cleanUrl; }); } } }, (err) => { console.error('Config snapshot error:', err); } );  const activeRoomRef = doc( db, 'artifacts', appId, 'public', 'data', 'beer_meta', 'active_room' ); const unsubActiveRoom = onSnapshot( activeRoomRef, async (snap) => { try { if (!snap.exists()) { setActiveRoomMeta(null); setInitialRoutingLoading(false); return; }  const meta = snap.data(); setActiveRoomMeta(meta); const targetCode = meta?.roomCode;  if (!targetCode \vert{}\vert{} extractRoomCodeFromLocation()) { setInitialRoutingLoading(false); return; }  if (manualModeSelectedRef.current) { setInitialRoutingLoading(false); return; }  if (!hasAutoRoutedRef.current \vert{}\vert{} viewModeRef.current === 'home') { const roomSnap = await getDoc( doc( db, 'artifacts', appId, 'public', 'data', 'beer_rooms', targetCode ) );  if (roomSnap.exists()) { const rData = roomSnap.data(); const isThisTabHost = hostedRoomCodeRef.current === targetCode \vert{}\vert{} (rData.hostTabId && rData.hostTabId === tabSessionIdRef.current);  if (isThisTabHost && rData.status !== 'finished') { hasAutoRoutedRef.current = true; setRoomCode(targetCode); setViewMode('host_room'); } else { const candidateActorId = rData.hostId === authUser.uid ? `guest_${tabSessionIdRef.current}`
+          : `beer_app_${activeFirebaseConfig.projectId}`;
+      const existing = getApps().find((a) => a.name === appName);
+      const fbApp = existing
+        ? existing
+        : appName === '[DEFAULT]'
+        ? getApps().length > 0
+          ? getApp()
+          : initializeApp(activeFirebaseConfig)
+        : initializeApp(activeFirebaseConfig, appName);
+      return {
+        auth: getAuth(fbApp),
+        db: getFirestore(fbApp),
+      };
+    } catch (err) {
+      console.error('Firebase init error:', err);
+      return null;
+    }
+  }, [activeFirebaseConfig, initialFb.source]);
+
+  const db = firebaseServices?.db || null;
+  const auth = firebaseServices?.auth || null;
+
+  const [authUser, setAuthUser] = useState(null);
+  const [authLoading, setAuthLoading] = useState(Boolean(activeFirebaseConfig));
+  const [soundEnabled, setSoundEnabled] = useState(true);
+  const [viewMode, setViewMode] = useState('home');
+
+  const [activeActorId, setActiveActorId] = useState('');
+  const [simulatedProfiles, setSimulatedProfiles] = useState([]);
+  const [showSimBar, setShowSimBar] = useState(false);
+
+  const [roomCode, setRoomCode] = useState('');
+  const [roomData, setRoomData] = useState(null);
+  const [secretAnswersData, setSecretAnswersData] = useState(null);
+  const [participants, setParticipants] = useState([]);
+
+  const [toastMsg, setToastMsg] = useState(null);
+
+  const [setupStep, setSetupStep] = useState(1);
+  const [sixBeers, setSixBeers] = useState([...DEFAULT_BEERS]);
+  const [hostCupSelections, setHostCupSelections] = useState({
+    A: DEFAULT_BEERS[0],
+    B: DEFAULT_BEERS[1],
+    C: DEFAULT_BEERS[2],
+    D: DEFAULT_BEERS[3],
+    E: DEFAULT_BEERS[4],
+  });
+  const [isCreatingRoom, setIsCreatingRoom] = useState(false);
+
+  const [isSandboxEnv, setIsSandboxEnv] = useState(false);
+  const [baseUrlInput, setBaseUrlInput] = useState(() =>
+    getAutoDetectedPublicUrl()
+  );
+  const [copiedType, setCopiedType] = useState('');
+  const [showUrlConfig, setShowUrlConfig] = useState(false);
+  const [showQrZoomModal, setShowQrZoomModal] = useState(false);
+
+  // 司会者PCでF5リロードしても同じタブとして認識できるよう sessionStorage に保持
+  const tabSessionIdRef = useRef(
+    (() => {
+      try {
+        const key = 'beer_party_tab_session_id_v1';
+        const saved = window.sessionStorage.getItem(key);
+        if (saved) return saved;
+        const created = `tab_${Date.now().toString(36)}_${Math.random()
+          .toString(36)
+          .slice(2, 7)}`;
+        window.sessionStorage.setItem(key, created);
+        return created;
+      } catch (e) {
+        return `tab_${Date.now().toString(36)}_${Math.random()
+          .toString(36)
+          .slice(2, 7)}`;
+      }
+    })()
+  );
+  const hostedRoomCodeRef = useRef('');
+
+  // 画面のどこかを最初の一回タップした瞬間にスマホのWeb Audioロックを解除する
+  useEffect(() => {
+    const handleFirstInteraction = () => unlockAudioContext();
+    window.addEventListener('pointerdown', handleFirstInteraction, {
+      once: true,
+      passive: true,
+    });
+    window.addEventListener('touchend', handleFirstInteraction, {
+      once: true,
+      passive: true,
+    });
+    window.addEventListener('keydown', handleFirstInteraction, { once: true });
+    return () => {
+      window.removeEventListener('pointerdown', handleFirstInteraction);
+      window.removeEventListener('touchend', handleFirstInteraction);
+      window.removeEventListener('keydown', handleFirstInteraction);
+    };
+  }, []);
+
+  const [initialRoutingLoading, setInitialRoutingLoading] = useState(
+    Boolean(activeFirebaseConfig)
+  );
+  const [activeRoomMeta, setActiveRoomMeta] = useState(null);
+  const manualModeSelectedRef = useRef(false);
+  const hasAutoRoutedRef = useRef(false);
+  const viewModeRef = useRef(viewMode);
+  useEffect(() => {
+    viewModeRef.current = viewMode;
+  }, [viewMode]);
+
+  const [revealingCup, setRevealingCup] = useState(null);
+  const [cupCutIn, setCupCutIn] = useState(null);
+  const [finaleStage, setFinaleStage] = useState('idle');
+  const finaleTimersRef = useRef([]);
+
+  const [confettiPhase, setConfettiPhase] = useState('hidden');
+  const confettiTimersRef = useRef([]);
+
+  const [expandedPlayerId, setExpandedPlayerId] = useState(null);
+  const [playerResultTab, setPlayerResultTab] = useState('both');
+
+  const [nicknameInput, setNicknameInput] = useState('');
+  const [playerChoices, setPlayerChoices] = useState({
+    A: '',
+    B: '',
+    C: '',
+    D: '',
+    E: '',
+  });
+  const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
+  const [isEditingSubmitted, setIsEditingSubmitted] = useState(false);
+  const [playerSubmitError, setPlayerSubmitError] = useState('');
+
+  // 回答者の重複選択チェック（同じビールを複数カップで選んでいないか）
+  const playerDuplicateInfo = useMemo(() => {
+    const beerToCups = {};
+    CUP_LABELS.forEach((cup) => {
+      const beer = playerChoices[cup];
+      if (beer) {
+        if (!beerToCups[beer]) {
+          beerToCups[beer] = [];
+        }
+        beerToCups[beer].push(cup);
+      }
+    });
+
+    const duplicateGroups = Object.entries(beerToCups)
+      .filter(([, cups]) => cups.length > 1)
+      .map(([beer, cups]) => ({ beer, cups }));
+
+    const duplicateCupSet = new Set();
+    duplicateGroups.forEach(({ cups }) => {
+      cups.forEach((c) => duplicateCupSet.add(c));
+    });
+
+    return {
+      hasDuplicates: duplicateGroups.length > 0,
+      duplicateGroups,
+      duplicateCupSet,
+    };
+  }, [playerChoices]);
+
+  const prevRevealedCountRef = useRef(0);
+  const prevRevealedMapRef = useRef({});
+  const lastProcessedRevealIdRef = useRef(null);
+  const isInitialSnapshotRef = useRef(true);
+  const revealTimerRef = useRef(null);
+  const prevStatusRef = useRef('');
+  const soundEnabledRef = useRef(soundEnabled);
+  useEffect(() => {
+    soundEnabledRef.current = soundEnabled;
+  }, [soundEnabled]);
+
+  const startConfettiWithFadeOut = (holdMs = 3400, fadeMs = 2200) => {
+    confettiTimersRef.current.forEach((t) => clearTimeout(t));
+    confettiTimersRef.current = [];
+    setConfettiPhase('active');
+
+    const tFade = setTimeout(() => {
+      setConfettiPhase('fading');
+    }, holdMs);
+
+    const tHide = setTimeout(() => {
+      setConfettiPhase('hidden');
+    }, holdMs + fadeMs);
+
+    confettiTimersRef.current = [tFade, tHide];
+  };
+
+  const fadeOutConfettiSoon = () => {
+    setConfettiPhase((current) => {
+      if (current === 'hidden') return 'hidden';
+      confettiTimersRef.current.forEach((t) => clearTimeout(t));
+      const tFade = setTimeout(() => {
+        setConfettiPhase('fading');
+      }, 400);
+      const tHide = setTimeout(() => {
+        setConfettiPhase('hidden');
+      }, 2600);
+      confettiTimersRef.current = [tFade, tHide];
+      return current;
+    });
+  };
+
+  // カップ発表カットインのシーケンス（revealIdで厳密に世代管理し連続発表での競合を防止）
+  const startCupRevealSequence = (cupLabel, beerName, revealId) => {
+    if (!cupLabel || !beerName) return;
+    const effectiveId = revealId || `${cupLabel}_${beerName}`;
+    if (lastProcessedRevealIdRef.current === effectiveId) return;
+    lastProcessedRevealIdRef.current = effectiveId;
+
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+
+    setCupCutIn({
+      phase: 'rolling',
+      cupLabel,
+      beerName,
+      revealId: effectiveId,
+    });
+    playSoundEffect('drumroll', soundEnabledRef.current);
+
+    revealTimerRef.current = setTimeout(() => {
+      setCupCutIn((prev) => {
+        if (!prev || prev.revealId !== effectiveId) return prev;
+        return {
+          ...prev,
+          phase: 'revealed',
+          cupLabel,
+          beerName,
+        };
+      });
+      setRevealingCup((prevCup) => (prevCup === cupLabel ? null : prevCup));
+      revealTimerRef.current = null;
+    }, 1350);
+  };
+
+  useEffect(() => {
+    if (!cupCutIn || cupCutIn.phase !== 'rolling') return;
+    const targetId = cupCutIn.revealId;
+    const safetyTimer = setTimeout(() => {
+      setCupCutIn((prev) => {
+        if (!prev || prev.phase !== 'rolling' || prev.revealId !== targetId) {
+          return prev;
+        }
+        const resolvedBeer =
+          prev.beerName || roomData?.revealedAnswers?.[prev.cupLabel] || '';
+        return resolvedBeer
+          ? { ...prev, phase: 'revealed', beerName: resolvedBeer }
+          : null;
+      });
+      setRevealingCup(null);
+    }, 2400);
+    return () => clearTimeout(safetyTimer);
+  }, [cupCutIn, roomData]);
+
+  const triggerGrandFinaleSequence = (options = {}) => {
+    finaleTimersRef.current.forEach((t) => clearTimeout(t));
+    finaleTimersRef.current = [];
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+
+    setCupCutIn(null);
+    setRevealingCup(null);
+    setFinaleStage('intro');
+    playSoundEffect('suspense', soundEnabledRef.current);
+
+    const t1 = setTimeout(() => {
+      setFinaleStage('drumroll');
+    }, 1100);
+
+    const t2 = setTimeout(() => {
+      setFinaleStage('climax');
+      if (options.isMagicOnly) {
+        playSoundEffect('magic', soundEnabledRef.current);
+      } else {
+        playSoundEffect('fanfare', soundEnabledRef.current);
+        if (options.showConfetti !== false) {
+          startConfettiWithFadeOut(3500, 2200);
+        }
+      }
+    }, 2650);
+
+    finaleTimersRef.current = [t1, t2];
+  };
+
+  useEffect(() => {
+    return () => {
+      finaleTimersRef.current.forEach((t) => clearTimeout(t));
+      confettiTimersRef.current.forEach((t) => clearTimeout(t));
+      if (revealTimerRef.current) clearTimeout(revealTimerRef.current);
+    };
+  }, []);
+
+  const showToast = (text, type = 'info') => {
+    setToastMsg({ text, type });
+    setTimeout(() => {
+      setToastMsg((prev) => (prev?.text === text ? null : prev));
+    }, 3500);
+  };
+
+  // Firebase 認証初期化（匿名認証が未有効な外部FirebaseでもテストモードFirestoreへフォールバック接続可能）
+  useEffect(() => {
+    if (!auth) {
+      setAuthLoading(false);
+      setInitialRoutingLoading(false);
+      return;
+    }
+
+    let settled = false;
+    const applyFallbackUser = () => {
+      if (settled) return;
+      settled = true;
+      const fallbackUid = getOrCreateFallbackUid();
+      setAuthUser({ uid: fallbackUid, isFallback: true });
+      setActiveActorId((prev) => prev || fallbackUid);
+      setSimulatedProfiles((prev) =>
+        prev.length === 0
+          ? [{ id: fallbackUid, label: 'メイン端末（自分）' }]
+          : prev
+      );
+      setAuthLoading(false);
+    };
+
+    const initAuth = async () => {
+      try {
+        if (
+          typeof __initial_auth_token !== 'undefined' &&
+          __initial_auth_token
+        ) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+      } catch (err) {
+        console.warn('Auth fallback to guest UID:', err);
+        applyFallbackUser();
+      }
+    };
+    initAuth();
+
+    const unsub = onAuthStateChanged(auth, (user) => {
+      if (user) {
+        settled = true;
+        setAuthUser(user);
+        setActiveActorId((prev) => prev || user.uid);
+        setSimulatedProfiles((prev) =>
+          prev.length === 0
+            ? [{ id: user.uid, label: 'メイン端末（自分）' }]
+            : prev
+        );
+        setAuthLoading(false);
+      }
+    });
+
+    const safety = setTimeout(() => {
+      if (!settled) applyFallbackUser();
+    }, 2500);
+
+    return () => {
+      clearTimeout(safety);
+      unsub();
+    };
+  }, [auth]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+
+    const rawUrl = window.location.href.split('#')[0].split('?')[0];
+    setIsSandboxEnv(detectSandboxUrl(rawUrl));
+
+    const applyDetectedRoom = () => {
+      const urlCfg = decodeFirebaseCfgParam(getHashAndQueryParam('cfg'));
+      if (urlCfg && !activeFirebaseConfig) {
+        try {
+          window.localStorage.setItem(
+            STORAGE_FB_CFG_KEY,
+            JSON.stringify(urlCfg)
+          );
+        } catch (e) {
+          // ignore
+        }
+        setCustomFirebaseCfg(urlCfg);
+        setActiveFirebaseConfig(urlCfg);
+      }
+
+      const detected = extractRoomCodeFromLocation();
+      if (detected) {
+        hasAutoRoutedRef.current = true;
+        setRoomCode(detected);
+        setViewMode('player');
+        setInitialRoutingLoading(false);
+      }
+    };
+
+    applyDetectedRoom();
+    window.addEventListener('hashchange', applyDetectedRoom);
+    return () => window.removeEventListener('hashchange', applyDetectedRoom);
+  }, [activeFirebaseConfig]);
+
+  useEffect(() => {
+    if (!authUser || !db) return;
+
+    const fallbackTimer = setTimeout(() => {
+      setInitialRoutingLoading(false);
+    }, 1800);
+
+    const configRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'beer_meta',
+      'app_config'
+    );
+    const unsubConfig = onSnapshot(
+      configRef,
+      (snap) => {
+        if (snap.exists()) {
+          const savedUrl = snap.data()?.publicUrl;
+          const check = classifyPublicUrl(savedUrl);
+          if (check.status === 'valid') {
+            setBaseUrlInput((prev) => {
+              const currentCheck = classifyPublicUrl(prev);
+              return currentCheck.status === 'valid' ? prev : check.cleanUrl;
+            });
+          }
+        }
+      },
+      (err) => {
+        console.error('Config snapshot error:', err);
+      }
+    );
+
+    const activeRoomRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'beer_meta',
+      'active_room'
+    );
+    const unsubActiveRoom = onSnapshot(
+      activeRoomRef,
+      async (snap) => {
+        try {
+          if (!snap.exists()) {
+            setActiveRoomMeta(null);
+            setInitialRoutingLoading(false);
+            return;
+          }
+
+          const meta = snap.data();
+          setActiveRoomMeta(meta);
+          const targetCode = meta?.roomCode;
+
+          if (!targetCode || extractRoomCodeFromLocation()) {
+            setInitialRoutingLoading(false);
+            return;
+          }
+
+          if (manualModeSelectedRef.current) {
+            setInitialRoutingLoading(false);
+            return;
+          }
+
+          if (!hasAutoRoutedRef.current || viewModeRef.current === 'home') {
+            const roomSnap = await getDoc(
+              doc(
+                db,
+                'artifacts',
+                appId,
+                'public',
+                'data',
+                'beer_rooms',
+                targetCode
+              )
+            );
+
+            if (roomSnap.exists()) {
+              const rData = roomSnap.data();
+              const isThisTabHost =
+                hostedRoomCodeRef.current === targetCode ||
+                (rData.hostTabId &&
+                  rData.hostTabId === tabSessionIdRef.current);
+
+              if (isThisTabHost && rData.status !== 'finished') {
+                hasAutoRoutedRef.current = true;
+                setRoomCode(targetCode);
+                setViewMode('host_room');
+              } else {
+                const candidateActorId =
+                  rData.hostId === authUser.uid
+                    ? `guest_${tabSessionIdRef.current}`
                     : authUser.uid;
 
                 const myParticipantSnap = await getDoc(
@@ -1285,7 +2048,188 @@ export default function App() {
                     appId,
                     'public',
                     'data',
-                    `beer_participants_${targetCode}`, candidateActorId ) );  if (myParticipantSnap.exists()) { hasAutoRoutedRef.current = true; setActiveActorId(candidateActorId); setRoomCode(targetCode); setViewMode('player'); } else if ( rData.status === 'waiting' \vert{}\vert{} rData.status === 'revealing' ) { hasAutoRoutedRef.current = true; setActiveActorId(candidateActorId); setRoomCode(targetCode); setViewMode('player'); } } } } } catch (err) { console.error('Auto join check error:', err); } finally { setInitialRoutingLoading(false); } }, (err) => { console.error('Active room snapshot error:', err); setInitialRoutingLoading(false); } );  return () => { clearTimeout(fallbackTimer); unsubConfig(); unsubActiveRoom(); }; }, [authUser, db]);  const handleSaveCustomFirebaseConfig = (e) => { if (e) e.preventDefault(); const parsed = parsePastedFirebaseConfig(fbConfigInputText); if (!parsed) { setFbConfigError( 'apiKey と projectId が見つかりませんでした。Firebaseコンソールの「const firebaseConfig = { ... };」をそのまま貼り付けてください。' ); return; } setFbConfigError(''); try { window.localStorage.setItem(STORAGE_FB_CFG_KEY, JSON.stringify(parsed)); } catch (err) { // ignore } setAuthLoading(true); setCustomFirebaseCfg(parsed); setActiveFirebaseConfig(parsed); showToast('Firebaseデータベースに接続しました！', 'success'); };  const handleBaseUrlChange = async (newValue) => { const extracted = extractHttpUrl(newValue); setBaseUrlInput(extracted \vert{}\vert{} newValue); const check = classifyPublicUrl(extracted \vert{}\vert{} newValue); if (authUser && db && check.status === 'valid') { setShowUrlConfig(false); try { await setDoc( doc( db, 'artifacts', appId, 'public', 'data', 'beer_meta', 'app_config' ), { publicUrl: check.cleanUrl, updatedAt: Date.now(), }, { merge: true } ); } catch (e) { console.error('Save public URL error:', e); } } };  // フィナーレ演出の「参加者データ到着待ち」フラグ const [pendingFinaleKey, setPendingFinaleKey] = useState(null); const [participantsLoaded, setParticipantsLoaded] = useState(false);  // ルーム情報 & 参加者一覧のリアルタイム同期（スリープ復帰・通信遅延でも発表を取りこぼさない堅牢版） useEffect(() => { if (!authUser \vert{}\vert{} !db \vert{}\vert{} !roomCode) return;  isInitialSnapshotRef.current = true; prevRevealedMapRef.current = {}; prevRevealedCountRef.current = 0; setParticipantsLoaded(false); setPendingFinaleKey(null);  if (revealTimerRef.current) { clearTimeout(revealTimerRef.current); revealTimerRef.current = null; }  const roomDocRef = doc( db, 'artifacts', appId, 'public', 'data', 'beer_rooms', roomCode );  const unsubRoom = onSnapshot( roomDocRef, (snap) => { if (!snap.exists()) { setRoomData(null); return; }  const data = snap.data(); setRoomData(data);  const isFirstSnap = isInitialSnapshotRef.current; isInitialSnapshotRef.current = false;  const now = Date.now(); const newMap = data.revealedAnswers \vert{}\vert{} {}; const oldMap = prevRevealedMapRef.current \vert{}\vert{} {}; const latestRev = data.latestReveal \vert{}\vert{} null;  // 1. カップA〜Eの個別正解発表検知 if (data.status === 'revealing') { if (latestRev?.id) { const alreadyPlayed = hasPlayedRoomEvent(roomCode, latestRev.id); const ageMs = latestRev.timestamp ? now - latestRev.timestamp : 0;  if (!alreadyPlayed) { markPlayedRoomEvent(roomCode, latestRev.id); // 初回接続時は「直近20秒以内の発表（スリープ復帰・一時切断など）」のみ再生し、 // だいぶ前に終わった発表への途中入室時はカットインをスキップする if (!isFirstSnap \vert{}\vert{} (latestRev.timestamp && ageMs < 20000)) { startCupRevealSequence( latestRev.cup, latestRev.beer, latestRev.id ); } } } else if (!isFirstSnap) { // latestReveal フィールドがない場合のフォールバック検知 const newlyAddedCup = CUP_LABELS.find( (c) => newMap[c] && !oldMap[c] ); if (newlyAddedCup) { const fallbackId = `fallback_${newlyAddedCup}_${Object.keys(newMap).length}`; if (!hasPlayedRoomEvent(roomCode, fallbackId)) { markPlayedRoomEvent(roomCode, fallbackId); startCupRevealSequence( newlyAddedCup, newMap[newlyAddedCup], fallbackId ); } } } }  prevRevealedMapRef.current = { ...newMap }; prevRevealedCountRef.current = Object.keys(newMap).length;  // 2. 最終ランキング発表（finished）検知 if (data.status === 'finished') { const finaleEventKey = `finale_${data.finishedAt || 'v1'}`;
+                    `beer_participants_${targetCode}`,
+                    candidateActorId
+                  )
+                );
+
+                if (myParticipantSnap.exists()) {
+                  hasAutoRoutedRef.current = true;
+                  setActiveActorId(candidateActorId);
+                  setRoomCode(targetCode);
+                  setViewMode('player');
+                } else if (
+                  rData.status === 'waiting' ||
+                  rData.status === 'revealing'
+                ) {
+                  hasAutoRoutedRef.current = true;
+                  setActiveActorId(candidateActorId);
+                  setRoomCode(targetCode);
+                  setViewMode('player');
+                }
+              }
+            }
+          }
+        } catch (err) {
+          console.error('Auto join check error:', err);
+        } finally {
+          setInitialRoutingLoading(false);
+        }
+      },
+      (err) => {
+        console.error('Active room snapshot error:', err);
+        setInitialRoutingLoading(false);
+      }
+    );
+
+    return () => {
+      clearTimeout(fallbackTimer);
+      unsubConfig();
+      unsubActiveRoom();
+    };
+  }, [authUser, db]);
+
+  const handleSaveCustomFirebaseConfig = (e) => {
+    if (e) e.preventDefault();
+    const parsed = parsePastedFirebaseConfig(fbConfigInputText);
+    if (!parsed) {
+      setFbConfigError(
+        'apiKey と projectId が見つかりませんでした。Firebaseコンソールの「const firebaseConfig = { ... };」をそのまま貼り付けてください。'
+      );
+      return;
+    }
+    setFbConfigError('');
+    try {
+      window.localStorage.setItem(STORAGE_FB_CFG_KEY, JSON.stringify(parsed));
+    } catch (err) {
+      // ignore
+    }
+    setAuthLoading(true);
+    setCustomFirebaseCfg(parsed);
+    setActiveFirebaseConfig(parsed);
+    showToast('Firebaseデータベースに接続しました！', 'success');
+  };
+
+  const handleBaseUrlChange = async (newValue) => {
+    const extracted = extractHttpUrl(newValue);
+    setBaseUrlInput(extracted || newValue);
+    const check = classifyPublicUrl(extracted || newValue);
+    if (authUser && db && check.status === 'valid') {
+      setShowUrlConfig(false);
+      try {
+        await setDoc(
+          doc(
+            db,
+            'artifacts',
+            appId,
+            'public',
+            'data',
+            'beer_meta',
+            'app_config'
+          ),
+          {
+            publicUrl: check.cleanUrl,
+            updatedAt: Date.now(),
+          },
+          { merge: true }
+        );
+      } catch (e) {
+        console.error('Save public URL error:', e);
+      }
+    }
+  };
+
+  // フィナーレ演出の「参加者データ到着待ち」フラグ
+  const [pendingFinaleKey, setPendingFinaleKey] = useState(null);
+  const [participantsLoaded, setParticipantsLoaded] = useState(false);
+
+  // ルーム情報 & 参加者一覧のリアルタイム同期（スリープ復帰・通信遅延でも発表を取りこぼさない堅牢版）
+  useEffect(() => {
+    if (!authUser || !db || !roomCode) return;
+
+    isInitialSnapshotRef.current = true;
+    prevRevealedMapRef.current = {};
+    prevRevealedCountRef.current = 0;
+    setParticipantsLoaded(false);
+    setPendingFinaleKey(null);
+
+    if (revealTimerRef.current) {
+      clearTimeout(revealTimerRef.current);
+      revealTimerRef.current = null;
+    }
+
+    const roomDocRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'public',
+      'data',
+      'beer_rooms',
+      roomCode
+    );
+
+    const unsubRoom = onSnapshot(
+      roomDocRef,
+      (snap) => {
+        if (!snap.exists()) {
+          setRoomData(null);
+          return;
+        }
+
+        const data = snap.data();
+        setRoomData(data);
+
+        const isFirstSnap = isInitialSnapshotRef.current;
+        isInitialSnapshotRef.current = false;
+
+        const now = Date.now();
+        const newMap = data.revealedAnswers || {};
+        const oldMap = prevRevealedMapRef.current || {};
+        const latestRev = data.latestReveal || null;
+
+        // 1. カップA〜Eの個別正解発表検知
+        if (data.status === 'revealing') {
+          if (latestRev?.id) {
+            const alreadyPlayed = hasPlayedRoomEvent(roomCode, latestRev.id);
+            const ageMs = latestRev.timestamp ? now - latestRev.timestamp : 0;
+
+            if (!alreadyPlayed) {
+              markPlayedRoomEvent(roomCode, latestRev.id);
+              // 初回接続時は「直近20秒以内の発表（スリープ復帰・一時切断など）」のみ再生し、
+              // だいぶ前に終わった発表への途中入室時はカットインをスキップする
+              if (!isFirstSnap || (latestRev.timestamp && ageMs < 20000)) {
+                startCupRevealSequence(
+                  latestRev.cup,
+                  latestRev.beer,
+                  latestRev.id
+                );
+              }
+            }
+          } else if (!isFirstSnap) {
+            // latestReveal フィールドがない場合のフォールバック検知
+            const newlyAddedCup = CUP_LABELS.find(
+              (c) => newMap[c] && !oldMap[c]
+            );
+            if (newlyAddedCup) {
+              const fallbackId = `fallback_${newlyAddedCup}_${Object.keys(newMap).length}`;
+              if (!hasPlayedRoomEvent(roomCode, fallbackId)) {
+                markPlayedRoomEvent(roomCode, fallbackId);
+                startCupRevealSequence(
+                  newlyAddedCup,
+                  newMap[newlyAddedCup],
+                  fallbackId
+                );
+              }
+            }
+          }
+        }
+
+        prevRevealedMapRef.current = { ...newMap };
+        prevRevealedCountRef.current = Object.keys(newMap).length;
+
+        // 2. 最終ランキング発表（finished）検知
+        if (data.status === 'finished') {
+          const finaleEventKey = `finale_${data.finishedAt || 'v1'}`;
           const alreadyPlayedFinale = hasPlayedRoomEvent(
             roomCode,
             finaleEventKey
@@ -1316,7 +2260,260 @@ export default function App() {
       appId,
       'public',
       'data',
-      `beer_participants_${roomCode}` );  const unsubParticipants = onSnapshot( participantsColRef, (snap) => { const list = []; snap.forEach((d) => { list.push({ id: d.id, ...d.data() }); }); list.sort((a, b) => (a.joinedAt \vert{}\vert{} 0) - (b.joinedAt \vert{}\vert{} 0)); setParticipants(list); setParticipantsLoaded(true); }, (err) => { console.error('Participants snapshot error:', err); setParticipantsLoaded(true); } );  return () => { unsubRoom(); unsubParticipants(); }; }, [authUser, db, roomCode]);  useEffect(() => { if (!authUser \vert{}\vert{} !db \vert{}\vert{} !roomCode \vert{}\vert{} viewMode !== 'host_room') return;  const secretDocRef = doc( db, 'artifacts', appId, 'users', authUser.uid, 'beer_host_secrets', roomCode );  const unsubSecret = onSnapshot( secretDocRef, (snap) => { if (snap.exists()) { setSecretAnswersData(snap.data()); } }, (err) => { console.error('Secret snapshot error:', err); } );  return () => unsubSecret(); }, [authUser, db, roomCode, viewMode]);  const setupValidation = useMemo(() => { const trimmedBeers = sixBeers.map((b) => b.trim()); const hasEmptyName = trimmedBeers.some((b) => !b); const uniqueBeerNames = new Set(trimmedBeers); const hasDuplicateBeerName = uniqueBeerNames.size !== 6;  const selectedValues = CUP_LABELS.map((c) => hostCupSelections[c]); const hasEmptyCup = selectedValues.some( (v) => !v \vert{}\vert{} !trimmedBeers.includes(v) ); const uniqueSelectedCups = new Set(selectedValues); const hasDuplicateCup = uniqueSelectedCups.size !== 5;  const dummyBeer = !hasDuplicateCup && !hasEmptyCup ? trimmedBeers.find((b) => !uniqueSelectedCups.has(b)) : null;  return { trimmedBeers, hasEmptyName, hasDuplicateBeerName, isStep1Valid: !hasEmptyName && !hasDuplicateBeerName, hasEmptyCup, hasDuplicateCup, isStep2Valid: !hasEmptyName && !hasDuplicateBeerName && !hasEmptyCup && !hasDuplicateCup && Boolean(dummyBeer), dummyBeer, }; }, [sixBeers, hostCupSelections]);  const handleBeerNameChange = (index, newName) => { const oldName = sixBeers[index]; const updated = [...sixBeers]; updated[index] = newName; setSixBeers(updated);  setHostCupSelections((prev) => { const next = { ...prev }; CUP_LABELS.forEach((cup) => { if (next[cup] === oldName) { next[cup] = newName; } }); return next; }); };  const handleCreateRoom = async () => { if (!authUser \vert{}\vert{} !db \vert{}\vert{} !setupValidation.isStep2Valid) return; unlockAudioContext(); setIsCreatingRoom(true);  try { const code = String(Math.floor(1000 + Math.random() * 9000)); const cleanAnswers = {}; CUP_LABELS.forEach((c) => { cleanAnswers[c] = hostCupSelections[c].trim(); });  const secretRef = doc( db, 'artifacts', appId, 'users', authUser.uid, 'beer_host_secrets', code ); await setDoc(secretRef, { roomCode: code, trueAnswers: cleanAnswers, dummyBeer: setupValidation.dummyBeer, createdAt: Date.now(), });  const publicRoomRef = doc( db, 'artifacts', appId, 'public', 'data', 'beer_rooms', code ); await setDoc(publicRoomRef, { roomCode: code, hostId: authUser.uid, hostTabId: tabSessionIdRef.current, beers: setupValidation.trimmedBeers, status: 'waiting', rollingCup: null, revealedOrder: [], revealedAnswers: {}, allTrueAnswers: null, dummyBeer: null, createdAt: Date.now(), });  const activeMetaRef = doc( db, 'artifacts', appId, 'public', 'data', 'beer_meta', 'active_room' ); await setDoc(activeMetaRef, { roomCode: code, hostId: authUser.uid, hostTabId: tabSessionIdRef.current, status: 'waiting', updatedAt: Date.now(), });  hostedRoomCodeRef.current = code; hasAutoRoutedRef.current = true; setRoomCode(code); setSecretAnswersData({ roomCode: code, trueAnswers: cleanAnswers, dummyBeer: setupValidation.dummyBeer, }); prevRevealedCountRef.current = 0; prevRevealedMapRef.current = {}; lastProcessedRevealIdRef.current = null; prevStatusRef.current = 'waiting'; setPendingFinaleKey(null); setFinaleStage('idle'); setConfettiPhase('hidden'); setCupCutIn(null); setExpandedPlayerId(null); setShowUrlConfig(false); setViewMode('host_room'); showToast( '大会を開設しました！QRコードを参加者に見せてください📱', 'success' ); } catch (error) { console.error('Create room error:', error); showToast( 'ルームの作成に失敗しました。Firestoreのルール（テストモード）をご確認ください。', 'error' ); } finally { setIsCreatingRoom(false); } };  const handleAddDemoParticipants = async () => { if (!authUser \vert{}\vert{} !db \vert{}\vert{} !roomCode \vert{}\vert{} !roomData \vert{}\vert{} !secretAnswersData) return;  const trueAns = secretAnswersData.trueAnswers; const dummy = secretAnswersData.dummyBeer; const beers = roomData.beers;  const demoTemplates = [ { name: 'ビール王タロウ（全問正解デモ）', makeAnswers: () => ({ ...trueAns }), }, { name: '魔法の舌ハナコ（幻ビール選択デモ）', makeAnswers: () => ({ A: trueAns.A, B: dummy \vert{}\vert{} beers[5], C: trueAns.C, D: trueAns.E, E: trueAns.D, }), }, { name: 'ほろ酔いケンジ（惜しいデモ）', makeAnswers: () => ({ A: trueAns.A, B: trueAns.B, C: trueAns.C, D: trueAns.E, E: trueAns.D, }), }, ];  try { const stamp = Date.now(); for (let i = 0; i < demoTemplates.length; i++) { const demoId = `demo_${stamp}_${i}`; const pRef = doc( db, 'artifacts', appId, 'public', 'data', `beer_participants_${roomCode}`,
+      `beer_participants_${roomCode}`
+    );
+
+    const unsubParticipants = onSnapshot(
+      participantsColRef,
+      (snap) => {
+        const list = [];
+        snap.forEach((d) => {
+          list.push({ id: d.id, ...d.data() });
+        });
+        list.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
+        setParticipants(list);
+        setParticipantsLoaded(true);
+      },
+      (err) => {
+        console.error('Participants snapshot error:', err);
+        setParticipantsLoaded(true);
+      }
+    );
+
+    return () => {
+      unsubRoom();
+      unsubParticipants();
+    };
+  }, [authUser, db, roomCode]);
+
+  useEffect(() => {
+    if (!authUser || !db || !roomCode || viewMode !== 'host_room') return;
+
+    const secretDocRef = doc(
+      db,
+      'artifacts',
+      appId,
+      'users',
+      authUser.uid,
+      'beer_host_secrets',
+      roomCode
+    );
+
+    const unsubSecret = onSnapshot(
+      secretDocRef,
+      (snap) => {
+        if (snap.exists()) {
+          setSecretAnswersData(snap.data());
+        }
+      },
+      (err) => {
+        console.error('Secret snapshot error:', err);
+      }
+    );
+
+    return () => unsubSecret();
+  }, [authUser, db, roomCode, viewMode]);
+
+  const setupValidation = useMemo(() => {
+    const trimmedBeers = sixBeers.map((b) => b.trim());
+    const hasEmptyName = trimmedBeers.some((b) => !b);
+    const uniqueBeerNames = new Set(trimmedBeers);
+    const hasDuplicateBeerName = uniqueBeerNames.size !== 6;
+
+    const selectedValues = CUP_LABELS.map((c) => hostCupSelections[c]);
+    const hasEmptyCup = selectedValues.some(
+      (v) => !v || !trimmedBeers.includes(v)
+    );
+    const uniqueSelectedCups = new Set(selectedValues);
+    const hasDuplicateCup = uniqueSelectedCups.size !== 5;
+
+    const dummyBeer =
+      !hasDuplicateCup && !hasEmptyCup
+        ? trimmedBeers.find((b) => !uniqueSelectedCups.has(b))
+        : null;
+
+    return {
+      trimmedBeers,
+      hasEmptyName,
+      hasDuplicateBeerName,
+      isStep1Valid: !hasEmptyName && !hasDuplicateBeerName,
+      hasEmptyCup,
+      hasDuplicateCup,
+      isStep2Valid:
+        !hasEmptyName &&
+        !hasDuplicateBeerName &&
+        !hasEmptyCup &&
+        !hasDuplicateCup &&
+        Boolean(dummyBeer),
+      dummyBeer,
+    };
+  }, [sixBeers, hostCupSelections]);
+
+  const handleBeerNameChange = (index, newName) => {
+    const oldName = sixBeers[index];
+    const updated = [...sixBeers];
+    updated[index] = newName;
+    setSixBeers(updated);
+
+    setHostCupSelections((prev) => {
+      const next = { ...prev };
+      CUP_LABELS.forEach((cup) => {
+        if (next[cup] === oldName) {
+          next[cup] = newName;
+        }
+      });
+      return next;
+    });
+  };
+
+  const handleCreateRoom = async () => {
+    if (!authUser || !db || !setupValidation.isStep2Valid) return;
+    unlockAudioContext();
+    setIsCreatingRoom(true);
+
+    try {
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const cleanAnswers = {};
+      CUP_LABELS.forEach((c) => {
+        cleanAnswers[c] = hostCupSelections[c].trim();
+      });
+
+      const secretRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'users',
+        authUser.uid,
+        'beer_host_secrets',
+        code
+      );
+      await setDoc(secretRef, {
+        roomCode: code,
+        trueAnswers: cleanAnswers,
+        dummyBeer: setupValidation.dummyBeer,
+        createdAt: Date.now(),
+      });
+
+      const publicRoomRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'beer_rooms',
+        code
+      );
+      await setDoc(publicRoomRef, {
+        roomCode: code,
+        hostId: authUser.uid,
+        hostTabId: tabSessionIdRef.current,
+        beers: setupValidation.trimmedBeers,
+        status: 'waiting',
+        rollingCup: null,
+        revealedOrder: [],
+        revealedAnswers: {},
+        allTrueAnswers: null,
+        dummyBeer: null,
+        createdAt: Date.now(),
+      });
+
+      const activeMetaRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'beer_meta',
+        'active_room'
+      );
+      await setDoc(activeMetaRef, {
+        roomCode: code,
+        hostId: authUser.uid,
+        hostTabId: tabSessionIdRef.current,
+        status: 'waiting',
+        updatedAt: Date.now(),
+      });
+
+      hostedRoomCodeRef.current = code;
+      hasAutoRoutedRef.current = true;
+      setRoomCode(code);
+      setSecretAnswersData({
+        roomCode: code,
+        trueAnswers: cleanAnswers,
+        dummyBeer: setupValidation.dummyBeer,
+      });
+      prevRevealedCountRef.current = 0;
+      prevRevealedMapRef.current = {};
+      lastProcessedRevealIdRef.current = null;
+      prevStatusRef.current = 'waiting';
+      setPendingFinaleKey(null);
+      setFinaleStage('idle');
+      setConfettiPhase('hidden');
+      setCupCutIn(null);
+      setExpandedPlayerId(null);
+      setShowUrlConfig(false);
+      setViewMode('host_room');
+      showToast(
+        '大会を開設しました！QRコードを参加者に見せてください📱',
+        'success'
+      );
+    } catch (error) {
+      console.error('Create room error:', error);
+      showToast(
+        'ルームの作成に失敗しました。Firestoreのルール（テストモード）をご確認ください。',
+        'error'
+      );
+    } finally {
+      setIsCreatingRoom(false);
+    }
+  };
+
+  const handleAddDemoParticipants = async () => {
+    if (!authUser || !db || !roomCode || !roomData || !secretAnswersData)
+      return;
+
+    const trueAns = secretAnswersData.trueAnswers;
+    const dummy = secretAnswersData.dummyBeer;
+    const beers = roomData.beers;
+
+    const demoTemplates = [
+      {
+        name: 'ビール王タロウ（全問正解デモ）',
+        makeAnswers: () => ({ ...trueAns }),
+      },
+      {
+        name: '魔法の舌ハナコ（幻ビール選択デモ）',
+        makeAnswers: () => ({
+          A: trueAns.A,
+          B: dummy || beers[5],
+          C: trueAns.C,
+          D: trueAns.E,
+          E: trueAns.D,
+        }),
+      },
+      {
+        name: 'ほろ酔いケンジ（惜しいデモ）',
+        makeAnswers: () => ({
+          A: trueAns.A,
+          B: trueAns.B,
+          C: trueAns.C,
+          D: trueAns.E,
+          E: trueAns.D,
+        }),
+      },
+    ];
+
+    try {
+      const stamp = Date.now();
+      for (let i = 0; i < demoTemplates.length; i++) {
+        const demoId = `demo_${stamp}_${i}`;
+        const pRef = doc(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          `beer_participants_${roomCode}`,
           demoId
         );
         await setDoc(pRef, {
@@ -1418,7 +2615,92 @@ export default function App() {
         status: 'revealing',
         rollingCup: null,
         revealedOrder: nextOrder,
-        [`revealedAnswers.${cupLabel}`]: correctBeer, latestReveal: { id: revealId, cup: cupLabel, beer: correctBeer, timestamp: Date.now(), }, }); } catch (err) { console.error('Reveal cup error:', err); showToast('発表の通信に失敗しました。電波状況をご確認ください。', 'error'); setCupCutIn(null); setRevealingCup(null); } };  const handlePublishFinalRanking = async () => { if (!authUser \vert{}\vert{} !db \vert{}\vert{} !roomCode \vert{}\vert{} !secretAnswersData) return; unlockAudioContext(); const finishedTimestamp = Date.now();  try { const roomRef = doc( db, 'artifacts', appId, 'public', 'data', 'beer_rooms', roomCode ); await updateDoc(roomRef, { status: 'finished', finishedAt: finishedTimestamp, rollingCup: null, revealedOrder: [...CUP_LABELS], revealedAnswers: secretAnswersData.trueAnswers, allTrueAnswers: secretAnswersData.trueAnswers, dummyBeer: secretAnswersData.dummyBeer, }); await setDoc( doc( db, 'artifacts', appId, 'public', 'data', 'beer_meta', 'active_room' ), { roomCode, hostId: authUser.uid, status: 'finished', updatedAt: finishedTimestamp, }, { merge: true } ); } catch (err) { console.error('Publish ranking error:', err); showToast('最終発表の更新に失敗しました', 'error'); } };  const currentParticipant = useMemo(() => { return participants.find((p) => p.id === activeActorId) \vert{}\vert{} null; }, [participants, activeActorId]);  const handleRegisterNickname = async (e) => { if (e) e.preventDefault(); unlockAudioContext(); if (!authUser \vert{}\vert{} !db \vert{}\vert{} !roomCode) return; const trimmed = nicknameInput.trim(); if (!trimmed) { showToast('ニックネームを入力してください', 'error'); return; }  try { const pRef = doc( db, 'artifacts', appId, 'public', 'data', `beer_participants_${roomCode}`,
+        [`revealedAnswers.${cupLabel}`]: correctBeer,
+        latestReveal: {
+          id: revealId,
+          cup: cupLabel,
+          beer: correctBeer,
+          timestamp: Date.now(),
+        },
+      });
+    } catch (err) {
+      console.error('Reveal cup error:', err);
+      showToast('発表の通信に失敗しました。電波状況をご確認ください。', 'error');
+      setCupCutIn(null);
+      setRevealingCup(null);
+    }
+  };
+
+  const handlePublishFinalRanking = async () => {
+    if (!authUser || !db || !roomCode || !secretAnswersData) return;
+    unlockAudioContext();
+    const finishedTimestamp = Date.now();
+
+    try {
+      const roomRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        'beer_rooms',
+        roomCode
+      );
+      await updateDoc(roomRef, {
+        status: 'finished',
+        finishedAt: finishedTimestamp,
+        rollingCup: null,
+        revealedOrder: [...CUP_LABELS],
+        revealedAnswers: secretAnswersData.trueAnswers,
+        allTrueAnswers: secretAnswersData.trueAnswers,
+        dummyBeer: secretAnswersData.dummyBeer,
+      });
+      await setDoc(
+        doc(
+          db,
+          'artifacts',
+          appId,
+          'public',
+          'data',
+          'beer_meta',
+          'active_room'
+        ),
+        {
+          roomCode,
+          hostId: authUser.uid,
+          status: 'finished',
+          updatedAt: finishedTimestamp,
+        },
+        { merge: true }
+      );
+    } catch (err) {
+      console.error('Publish ranking error:', err);
+      showToast('最終発表の更新に失敗しました', 'error');
+    }
+  };
+
+  const currentParticipant = useMemo(() => {
+    return participants.find((p) => p.id === activeActorId) || null;
+  }, [participants, activeActorId]);
+
+  const handleRegisterNickname = async (e) => {
+    if (e) e.preventDefault();
+    unlockAudioContext();
+    if (!authUser || !db || !roomCode) return;
+    const trimmed = nicknameInput.trim();
+    if (!trimmed) {
+      showToast('ニックネームを入力してください', 'error');
+      return;
+    }
+
+    try {
+      const pRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `beer_participants_${roomCode}`,
         activeActorId
       );
       await setDoc(pRef, {
@@ -1433,7 +2715,27 @@ export default function App() {
       setPlayerSubmitError('');
       setIsEditingSubmitted(false);
       showToast(
-        `${trimmed}さん、ようこそ！5杯のビールを予想しましょう🍺`, 'success' ); } catch (err) { console.error('Nickname register error:', err); showToast('参加登録に失敗しました', 'error'); } };  const handleSubmitPlayerAnswers = async () => { unlockAudioContext(); if (!authUser \vert{}\vert{} !db \vert{}\vert{} !roomCode \vert{}\vert{} !currentParticipant) return; if (roomData?.status !== 'waiting') { showToast('すでに回答が締め切られています！', 'error'); setIsEditingSubmitted(false); return; }  const unanswered = CUP_LABELS.filter((c) => !playerChoices[c]); if (unanswered.length > 0) { const msg = `カップ ${unanswered.join('・')} のビールがまだ選ばれていません！`;
+        `${trimmed}さん、ようこそ！5杯のビールを予想しましょう🍺`,
+        'success'
+      );
+    } catch (err) {
+      console.error('Nickname register error:', err);
+      showToast('参加登録に失敗しました', 'error');
+    }
+  };
+
+  const handleSubmitPlayerAnswers = async () => {
+    unlockAudioContext();
+    if (!authUser || !db || !roomCode || !currentParticipant) return;
+    if (roomData?.status !== 'waiting') {
+      showToast('すでに回答が締め切られています！', 'error');
+      setIsEditingSubmitted(false);
+      return;
+    }
+
+    const unanswered = CUP_LABELS.filter((c) => !playerChoices[c]);
+    if (unanswered.length > 0) {
+      const msg = `カップ ${unanswered.join('・')} のビールがまだ選ばれていません！`;
       setPlayerSubmitError(msg);
       playSoundEffect('error', soundEnabledRef.current);
       showToast(msg, 'error');
@@ -1444,7 +2746,26 @@ export default function App() {
       const dupText = playerDuplicateInfo.duplicateGroups
         .map((g) => `「${g.beer}」（カップ${g.cups.join('・')}）`)
         .join('、');
-      const msg = `回答がかぶっています！${dupText} が重複しています。カップA〜Eにはそれぞれ異なる5種類のビールを選んでください。`; setPlayerSubmitError(msg); playSoundEffect('error', soundEnabledRef.current); showToast( '同じビールが複数のカップで選ばれています！重複を直してください', 'error' ); return; }  setPlayerSubmitError(''); setIsSubmittingAnswer(true); try { const pRef = doc( db, 'artifacts', appId, 'public', 'data', `beer_participants_${roomCode}`,
+      const msg = `回答がかぶっています！${dupText} が重複しています。カップA〜Eにはそれぞれ異なる5種類のビールを選んでください。`;
+      setPlayerSubmitError(msg);
+      playSoundEffect('error', soundEnabledRef.current);
+      showToast(
+        '同じビールが複数のカップで選ばれています！重複を直してください',
+        'error'
+      );
+      return;
+    }
+
+    setPlayerSubmitError('');
+    setIsSubmittingAnswer(true);
+    try {
+      const pRef = doc(
+        db,
+        'artifacts',
+        appId,
+        'public',
+        'data',
+        `beer_participants_${roomCode}`,
         activeActorId
       );
       await updateDoc(pRef, {
@@ -1474,7 +2795,17 @@ export default function App() {
     const simId = `sim_player_${Date.now()}_${nextNum}`;
     const newProfile = {
       id: simId,
-      label: `テスト回答者${nextNum}`, }; setSimulatedProfiles((prev) => [...prev, newProfile]); setActiveActorId(simId); setNicknameInput(''); setPlayerChoices({ A: '', B: '', C: '', D: '', E: '' }); setPlayerSubmitError(''); setIsEditingSubmitted(false); setViewMode('player'); setShowSimBar(true); showToast(`「${newProfile.label}」のスマホ画面に切り替えました`, 'info');
+      label: `テスト回答者${nextNum}`,
+    };
+    setSimulatedProfiles((prev) => [...prev, newProfile]);
+    setActiveActorId(simId);
+    setNicknameInput('');
+    setPlayerChoices({ A: '', B: '', C: '', D: '', E: '' });
+    setPlayerSubmitError('');
+    setIsEditingSubmitted(false);
+    setViewMode('player');
+    setShowSimBar(true);
+    showToast(`「${newProfile.label}」のスマホ画面に切り替えました`, 'info');
   };
 
   const copyToClipboard = async (text, type = 'url') => {
@@ -1690,7 +3021,31 @@ export default function App() {
       return cleanPublicBaseUrl;
     }
     if (encodedCustomCfg) {
-      return `${cleanPublicBaseUrl}#room=${roomCode}&cfg=${encodedCustomCfg}`; } return `${cleanPublicBaseUrl}#room=${roomCode}`; }, [ hasValidPublicUrl, isShareRedirectUrl, cleanPublicBaseUrl, roomCode, encodedCustomCfg, ]);  const inviteShareMessage = useMemo(() => { if (inviteUrl) { return [ '🍺ききビール大会に参加しよう！', '以下のリンクを開くだけでそのまま参加できます👇', inviteUrl, ].join(NL); } return '🍺ききビール大会に参加しよう！'; }, [inviteUrl]);  const qrImageUrl = useMemo(() => { if (!inviteUrl) return ''; return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&color=451a03&bgcolor=ffffff&data=${encodeURIComponent(
+      return `${cleanPublicBaseUrl}#room=${roomCode}&cfg=${encodedCustomCfg}`;
+    }
+    return `${cleanPublicBaseUrl}#room=${roomCode}`;
+  }, [
+    hasValidPublicUrl,
+    isShareRedirectUrl,
+    cleanPublicBaseUrl,
+    roomCode,
+    encodedCustomCfg,
+  ]);
+
+  const inviteShareMessage = useMemo(() => {
+    if (inviteUrl) {
+      return [
+        '🍺ききビール大会に参加しよう！',
+        '以下のリンクを開くだけでそのまま参加できます👇',
+        inviteUrl,
+      ].join(NL);
+    }
+    return '🍺ききビール大会に参加しよう！';
+  }, [inviteUrl]);
+
+  const qrImageUrl = useMemo(() => {
+    if (!inviteUrl) return '';
+    return `https://api.qrserver.com/v1/create-qr-code/?size=360x360&margin=12&color=451a03&bgcolor=ffffff&data=${encodeURIComponent(
       inviteUrl
     )}`;
   }, [inviteUrl]);
@@ -1840,3 +3195,2159 @@ export default function App() {
         @keyframes fireworkBurst {
           0% { transform: translate(-50%, -50%) scale(0.1); opacity: 1; }
           75% { opacity: 0.85; }
+          100% { transform: translate(-50%, -50%) scale(1.85); opacity: 0; }
+        }
+        .animate-pop-reveal {
+          animation: popReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+      `}</style>
+
+      <BeerBubblesBackground paused={isHeavyOverlayOpen} />
+
+      <CupRevealCutInModal
+        cutIn={enrichedCupCutIn}
+        onClose={() => setCupCutIn(null)}
+      />
+
+      <GrandFinaleOverlay
+        stage={finaleStage}
+        isHostView={viewMode === 'host_room'}
+        myResult={myFinalResult}
+        topWinners={finalRankingInfo.rankedParticipants.filter(
+          (p) => p.rank === 1
+        )}
+        dummyBeer={finalRankingInfo.dummyBeer}
+        onComplete={() => {
+          setFinaleStage('done');
+          fadeOutConfettiSoon();
+        }}
+      />
+
+      {confettiPhase !== 'hidden' &&
+        ((viewMode === 'player' && myFinalResult?.rank === 1) ||
+          viewMode === 'host_room') && (
+          <VictoryConfetti fading={confettiPhase === 'fading'} />
+        )}
+
+      <header className="relative z-20 bg-gradient-to-b from-amber-50 via-amber-100 to-amber-200/95 text-amber-950 shadow-lg border-b-4 border-amber-400">
+        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+          <button
+            onClick={() => {
+              if (viewMode !== 'home') {
+                manualModeSelectedRef.current = true;
+                setViewMode('home');
+              }
+            }}
+            className="flex items-center gap-2.5 text-left group"
+          >
+            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
+              <Beer className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="text-[11px] font-extrabold tracking-widest text-amber-700 uppercase">
+                BLIND BEER TASTING PARTY
+              </div>
+              <h1 className="text-lg sm:text-xl font-black tracking-tight text-amber-950 flex items-center gap-1">
+                ききビール大会
+                <Sparkles className="w-4 h-4 text-amber-600 inline" />
+              </h1>
+            </div>
+          </button>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSimBar((s) => !s)}
+              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${
+                showSimBar
+                  ? 'bg-amber-900 text-amber-100 border-amber-800'
+                  : 'bg-white/80 text-amber-900 border-amber-300 hover:bg-white'
+              }`}
+            >
+              <Users className="w-3.5 h-3.5" />
+              <span>テスト切替</span>
+            </button>
+
+            <button
+              onClick={() => {
+                unlockAudioContext();
+                setSoundEnabled((s) => !s);
+              }}
+              className="p-2 rounded-xl bg-white/80 hover:bg-white text-amber-900 border border-amber-300 transition"
+            >
+              {soundEnabled ? (
+                <Volume2 className="w-4 h-4" />
+              ) : (
+                <VolumeX className="w-4 h-4 text-stone-400" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {showSimBar && (
+          <div className="bg-amber-950/95 text-amber-100 px-4 py-2.5 border-t border-amber-700 text-xs">
+            <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <span className="font-bold text-amber-300 mr-1">
+                  🧪 1台テスト切替:
+                </span>
+                {roomCode && roomData?.hostId === authUser?.uid && (
+                  <button
+                    onClick={() => setViewMode('host_room')}
+                    className={`px-2.5 py-1 rounded-lg font-bold transition ${
+                      viewMode === 'host_room'
+                        ? 'bg-amber-400 text-amber-950 shadow'
+                        : 'bg-amber-900/80 text-amber-200 hover:bg-amber-800'
+                    }`}
+                  >
+                    👑 司会者画面
+                  </button>
+                )}
+
+                {simulatedProfiles.map((prof) => {
+                  const isSelected =
+                    viewMode === 'player' && activeActorId === prof.id;
+                  return (
+                    <button
+                      key={prof.id}
+                      onClick={() => {
+                        if (!roomCode) {
+                          showToast('先にルームを作成してください', 'info');
+                          return;
+                        }
+                        setActiveActorId(prof.id);
+                        setIsEditingSubmitted(false);
+                        setViewMode('player');
+                      }}
+                      className={`px-2.5 py-1 rounded-lg font-bold transition ${
+                        isSelected
+                          ? 'bg-emerald-400 text-emerald-950 shadow'
+                          : 'bg-stone-800 text-amber-200 hover:bg-stone-700'
+                      }`}
+                    >
+                      🍺 {prof.label}
+                    </button>
+                  );
+                })}
+              </div>
+
+              <button
+                onClick={handleSimulateAnotherPlayer}
+                className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-extrabold flex items-center gap-1 transition shadow"
+              >
+                <UserPlus className="w-3.5 h-3.5" />
+                別の回答者スマホをシミュレート追加
+              </button>
+            </div>
+          </div>
+        )}
+      </header>
+
+      {toastMsg && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-2xl border flex items-center gap-2.5 max-w-md w-[92%] backdrop-blur-md transition-all bg-amber-50/95 text-amber-950 border-amber-400 font-bold text-sm">
+          {toastMsg.type === 'error' ? (
+            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+          ) : (
+            <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
+          )}
+          <span>{toastMsg.text}</span>
+        </div>
+      )}
+
+      <main className="relative z-10 max-w-4xl mx-auto px-4 pt-6 sm:pt-8">
+        {viewMode === 'home' && (
+          <div className="space-y-7">
+            {activeRoomMeta?.roomCode &&
+              activeRoomMeta.status !== 'finished' && (
+                <div className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 text-emerald-950 rounded-3xl p-5 sm:p-6 shadow-[0_12px_40px_rgba(16,185,129,0.35)] border-4 border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                  <div className="space-y-1">
+                    <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-950 text-emerald-300 text-xs font-black tracking-wider">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>LIVE TOURNAMENT / 現在開催中！</span>
+                    </div>
+                    <h2 className="text-xl sm:text-2xl font-black text-emerald-950">
+                      現在開催中のききビール大会があります！
+                    </h2>
+                    <p className="text-xs sm:text-sm font-bold text-emerald-900/85">
+                      コード入力不要で、ボタンを押すだけですぐに参加できます🍺
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      unlockAudioContext();
+                      setRoomCode(activeRoomMeta.roomCode);
+                      if (activeRoomMeta.hostId === authUser?.uid) {
+                        setViewMode('host_room');
+                      } else {
+                        setViewMode('player');
+                      }
+                    }}
+                    className="px-6 py-4 rounded-2xl bg-emerald-950 hover:bg-stone-900 text-emerald-300 font-black text-base shadow-lg transition flex items-center justify-center gap-2 shrink-0"
+                  >
+                    <span>
+                      {activeRoomMeta.hostId === authUser?.uid
+                        ? '司会者画面へ戻る'
+                        : '今すぐ大会に参加する'}
+                    </span>
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </div>
+              )}
+
+            <div className="bg-gradient-to-br from-amber-500/20 via-amber-400/10 to-amber-900/40 border-2 border-amber-400/40 rounded-3xl p-6 sm:p-9 text-center shadow-2xl backdrop-blur-sm relative overflow-hidden">
+              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold mb-3">
+                <PartyPopper className="w-4 h-4 text-amber-300" />
+                <span>6種から注がれた5杯を当てろ！幻の1本に要注意！</span>
+              </div>
+              <h2 className="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-300 to-amber-400 leading-tight mb-3">
+                みんなで盛り上がる！
+                <br />
+                ききビール大会
+              </h2>
+              <p className="text-amber-100/85 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+                司会者が5杯の正解を設定すると<strong>招待QRコード</strong>
+                が表示されます。
+                参加者はスマホのカメラでQRコードを読み取るだけで、すぐに入室・回答できます！
+              </p>
+            </div>
+
+            <div className="bg-gradient-to-b from-amber-50 to-amber-100/95 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+              <div className="space-y-2 max-w-xl">
+                <div className="flex items-center gap-3">
+                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center shadow-lg shrink-0">
+                    <Crown className="w-7 h-7" />
+                  </div>
+                  <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-200 px-3 py-1 rounded-full">
+                    HOST / 司会・幹事の方はこちら
+                  </span>
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-black pt-1">
+                  司会者として大会を開く
+                </h3>
+                <p className="text-sm text-amber-900/80 leading-relaxed">
+                  6種類のビール候補と、カップ A〜E
+                  に注いだ5種類の正解を設定すると、すぐに参加用QRコードが表示されます。
+                </p>
+              </div>
+
+              <div className="w-full md:w-auto shrink-0 space-y-2.5">
+                <button
+                  onClick={() => {
+                    unlockAudioContext();
+                    manualModeSelectedRef.current = true;
+                    setSetupStep(1);
+                    setViewMode('host_setup');
+                  }}
+                  className="w-full md:w-auto py-4 px-8 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
+                >
+                  <QrCode className="w-6 h-6" />
+                  <span>正解を設定してQRを発行する</span>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+
+                {hostAppShareUrl && !isSandboxEnv && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyToClipboard(hostAppShareUrl, 'host_share')
+                    }
+                    className="w-full py-2.5 px-4 rounded-xl bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-black text-xs transition flex items-center justify-center gap-1.5"
+                  >
+                    {copiedType === 'host_share' ? (
+                      <Check className="w-4 h-4 text-emerald-700" />
+                    ) : (
+                      <Share2 className="w-4 h-4" />
+                    )}
+                    <span>別の司会者にこのアプリのリンクを送る（URLコピー）</span>
+                  </button>
+                )}
+
+                {roomCode && roomData?.hostId === authUser?.uid && (
+                  <button
+                    onClick={() => setViewMode('host_room')}
+                    className="w-full py-2.5 px-4 rounded-xl bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 font-bold text-xs transition"
+                  >
+                    開催中の司会者画面に戻る
+                  </button>
+                )}
+              </div>
+            </div>
+
+            <div className="bg-amber-950/60 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+              <div className="flex items-start gap-3">
+                <HelpCircle className="w-6 h-6 text-amber-400 shrink-0 mt-0.5" />
+                <div className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
+                  <span className="font-extrabold text-amber-300">
+                    1台のスマホ・PCでテストしたい場合：
+                  </span>
+                  司会者でルームを作成した後、画面上の「テスト切替」または募集画面の「デモ回答者を追加」ボタンを使うと、1人でも全問正解演出や「魔法の舌コメント」を体験できます！
+                </div>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {customFirebaseCfg && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      try {
+                        window.localStorage.removeItem(STORAGE_FB_CFG_KEY);
+                      } catch (e) {
+                        // ignore
+                      }
+                      setCustomFirebaseCfg(null);
+                      setActiveFirebaseConfig(null);
+                    }}
+                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-200/80 text-xs font-bold transition"
+                  >
+                    DB設定変更
+                  </button>
+                )}
+                <button
+                  onClick={() => setShowSimBar(true)}
+                  className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition"
+                >
+                  テスト切替バーを表示
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {viewMode === 'host_setup' && (
+          <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
+            <div className="flex items-center justify-between border-b border-amber-200 pb-4">
+              <button
+                onClick={() =>
+                  setupStep === 1 ? setViewMode('home') : setSetupStep(1)
+                }
+                className="flex items-center gap-1 text-xs sm:text-sm font-bold text-amber-800 hover:text-amber-950"
+              >
+                <ChevronLeft className="w-4 h-4" />
+                <span>
+                  {setupStep === 1 ? 'トップへ戻る' : 'ステップ1へ戻る'}
+                </span>
+              </button>
+
+              <div className="flex items-center gap-2 text-xs font-extrabold">
+                <span
+                  className={`px-3 py-1 rounded-full ${
+                    setupStep === 1
+                      ? 'bg-amber-500 text-amber-950'
+                      : 'bg-amber-200 text-amber-800'
+                  }`}
+                >
+                  1. 6種のビール設定
+                </span>
+                <span className="text-amber-400">→</span>
+                <span
+                  className={`px-3 py-1 rounded-full ${
+                    setupStep === 2
+                      ? 'bg-amber-500 text-amber-950'
+                      : 'bg-amber-200 text-amber-800'
+                  }`}
+                >
+                  2. 5杯の正解入力
+                </span>
+              </div>
+            </div>
+
+            {setupStep === 1 && (
+              <div className="space-y-6">
+                <div>
+                  <span className="text-xs font-extrabold text-amber-700 bg-amber-200 px-2.5 py-1 rounded-full">
+                    STEP 1 / 2
+                  </span>
+                  <h2 className="text-2xl font-black mt-2">
+                    候補となる6種類のビールを設定
+                  </h2>
+                  <p className="text-sm text-amber-800 mt-1">
+                    定番6種がセットされています。実際に用意した銘柄に合わせて自由に名前を書き換えられます。
+                  </p>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                  {sixBeers.map((beer, idx) => (
+                    <div
+                      key={idx}
+                      className="bg-white rounded-2xl p-3.5 border-2 border-amber-200 focus-within:border-amber-500 shadow-sm transition"
+                    >
+                      <label className="block text-xs font-extrabold text-amber-700 mb-1">
+                        エントリー No.{idx + 1}
+                      </label>
+                      <div className="flex items-center gap-2">
+                        <Beer className="w-5 h-5 text-amber-500 shrink-0" />
+                        <input
+                          type="text"
+                          value={beer}
+                          onChange={(e) =>
+                            handleBeerNameChange(idx, e.target.value)
+                          }
+                          placeholder={`ビール ${idx + 1} の名前`}
+                          className="w-full font-bold text-sm sm:text-base text-amber-950 focus:outline-none bg-transparent"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSixBeers([...DEFAULT_BEERS]);
+                      setHostCupSelections({
+                        A: DEFAULT_BEERS[0],
+                        B: DEFAULT_BEERS[1],
+                        C: DEFAULT_BEERS[2],
+                        D: DEFAULT_BEERS[3],
+                        E: DEFAULT_BEERS[4],
+                      });
+                    }}
+                    className="text-xs font-bold text-amber-700 hover:text-amber-900 underline"
+                  >
+                    定番6種類の初期値に戻す
+                  </button>
+                </div>
+
+                {!setupValidation.isStep1Valid && (
+                  <div className="p-3.5 rounded-2xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-2">
+                    <AlertCircle className="w-4 h-4 shrink-0" />
+                    <span>
+                      6種類すべてのビール名を入力し、同じ名前が重複しないようにしてください。
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  disabled={!setupValidation.isStep1Valid}
+                  onClick={() => {
+                    const validSet = new Set(setupValidation.trimmedBeers);
+                    const currentVals = CUP_LABELS.map(
+                      (c) => hostCupSelections[c]
+                    );
+                    if (currentVals.some((v) => !validSet.has(v))) {
+                      setHostCupSelections({
+                        A: setupValidation.trimmedBeers[0],
+                        B: setupValidation.trimmedBeers[1],
+                        C: setupValidation.trimmedBeers[2],
+                        D: setupValidation.trimmedBeers[3],
+                        E: setupValidation.trimmedBeers[4],
+                      });
+                    }
+                    setSetupStep(2);
+                  }}
+                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-500 disabled:opacity-40 text-white font-black text-base shadow-lg transition flex items-center justify-center gap-2"
+                >
+                  <span>次へ：カップA〜Eの正解を設定する</span>
+                  <ArrowRight className="w-5 h-5" />
+                </button>
+              </div>
+            )}
+
+            {setupStep === 2 && (
+              <div className="space-y-6">
+                <div>
+                  <span className="text-xs font-extrabold text-amber-700 bg-amber-200 px-2.5 py-1 rounded-full">
+                    STEP 2 / 2 （回答者には秘密！）
+                  </span>
+                  <h2 className="text-2xl font-black mt-2">
+                    カップ A〜E に注いだ5種類（正解）を選択
+                  </h2>
+                  <p className="text-sm text-amber-800 mt-1">
+                    それぞれ異なる5種類のビールを選んでください。選ばれなかった残り1種類が「注がれていない幻のダミービール」になります！
+                  </p>
+                </div>
+
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      // Fisher-Yates シャッフルで偏りなくランダム割り当て
+                      const shuffled = [...setupValidation.trimmedBeers];
+                      for (let i = shuffled.length - 1; i > 0; i--) {
+                        const j = Math.floor(Math.random() * (i + 1));
+                        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+                      }
+                      setHostCupSelections({
+                        A: shuffled[0],
+                        B: shuffled[1],
+                        C: shuffled[2],
+                        D: shuffled[3],
+                        E: shuffled[4],
+                      });
+                    }}
+                    className="px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 transition"
+                  >
+                    <RefreshCw className="w-3.5 h-3.5" />
+                    ランダムに5杯を割り当てる
+                  </button>
+                </div>
+
+                <div className="space-y-3">
+                  {CUP_LABELS.map((cup) => {
+                    const selectedVal = hostCupSelections[cup];
+                    const duplicateWithOther = CUP_LABELS.some(
+                      (other) =>
+                        other !== cup && hostCupSelections[other] === selectedVal
+                    );
+
+                    return (
+                      <div
+                        key={cup}
+                        className={`p-3.5 sm:p-4 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
+                          duplicateWithOther
+                            ? 'bg-rose-50 border-rose-400'
+                            : 'bg-white border-amber-200'
+                        }`}
+                      >
+                        <div className="flex items-center gap-3">
+                          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white font-black text-xl flex items-center justify-center shadow">
+                            {cup}
+                          </div>
+                          <div>
+                            <div className="font-black text-base text-amber-950">
+                              カップ {cup} に注いだビール
+                            </div>
+                            {duplicateWithOther && (
+                              <div className="text-xs font-bold text-rose-600">
+                                ※他のカップと同じビールが選ばれています
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        <select
+                          value={selectedVal}
+                          onChange={(e) =>
+                            setHostCupSelections((prev) => ({
+                              ...prev,
+                              [cup]: e.target.value,
+                            }))
+                          }
+                          className="sm:w-72 px-4 py-3 rounded-xl bg-amber-50 border-2 border-amber-300 font-bold text-sm text-amber-950 focus:outline-none focus:border-amber-600"
+                        >
+                          {setupValidation.trimmedBeers.map((beerName) => (
+                            <option key={beerName} value={beerName}>
+                              {beerName}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {setupValidation.isStep2Valid ? (
+                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-950 to-indigo-950 text-amber-50 border-2 border-purple-400/50 shadow-lg flex items-start sm:items-center gap-3.5">
+                    <div className="w-12 h-12 rounded-2xl bg-purple-500/30 border border-purple-300/40 flex items-center justify-center shrink-0">
+                      <Sparkles className="w-6 h-6 text-purple-200" />
+                    </div>
+                    <div>
+                      <div className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
+                        注がれていないダミー（幻の1本）
+                      </div>
+                      <div className="text-lg sm:text-xl font-black text-amber-300 mt-0.5">
+                        {setupValidation.dummyBeer}
+                      </div>
+                      <div className="text-xs text-purple-200/90 mt-0.5">
+                        ※このビールを回答に選んだ人には、結果発表で「飲んでもいないビールの味を感じるなんて魔法の舌ですね！」と表示されます！
+                      </div>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-900 text-sm font-bold flex items-center gap-2.5">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
+                    <span>
+                      カップ A〜E
+                      には重複なしで5種類の異なるビールを選択してください。
+                    </span>
+                  </div>
+                )}
+
+                <button
+                  disabled={!setupValidation.isStep2Valid || isCreatingRoom}
+                  onClick={handleCreateRoom}
+                  className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 disabled:opacity-40 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
+                >
+                  <QrCode className="w-6 h-6" />
+                  <span>
+                    {isCreatingRoom
+                      ? 'QRコードを作成中...'
+                      : '正解を確定して招待QRコードを表示する！'}
+                  </span>
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {viewMode === 'host_room' && roomData && (
+          <div className="space-y-6">
+            {showQrZoomModal && hasValidPublicUrl && (
+              <div
+                onClick={() => setShowQrZoomModal(false)}
+                className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
+              >
+                <div
+                  onClick={(e) => e.stopPropagation()}
+                  className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-4 border-amber-400 shadow-[0_0_80px_rgba(251,191,36,0.65)] space-y-4 relative"
+                >
+                  <button
+                    type="button"
+                    onClick={() => setShowQrZoomModal(false)}
+                    className="absolute top-4 right-4 p-2 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 transition"
+                    aria-label="閉じる"
+                  >
+                    <X className="w-5 h-5" />
+                  </button>
+
+                  <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-400 text-amber-950 font-black text-xs">
+                    <QrCode className="w-4 h-4" />
+                    <span>カメラで読み取るだけで即参加！</span>
+                  </div>
+
+                  <h3 className="text-2xl font-black text-amber-950">
+                    ききビール大会 参加QRコード
+                  </h3>
+
+                  <div className="bg-white p-4 rounded-3xl border-4 border-amber-300 shadow-inner inline-block">
+                    <img
+                      src={qrImageUrl}
+                      alt="参加用QRコード（拡大）"
+                      className="w-72 h-72 sm:w-80 sm:h-80 object-contain mx-auto"
+                    />
+                  </div>
+
+                  <div className="p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-950 font-black text-sm">
+                    🍺 現在 {participants.length} 名が参加中（回答提出:{' '}
+                    {participants.filter((p) => p.submitted).length} 名）
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => setShowQrZoomModal(false)}
+                    className="w-full py-3 rounded-2xl bg-amber-950 text-amber-200 font-black text-sm hover:bg-stone-900 transition"
+                  >
+                    司会者画面に戻る
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="bg-amber-950/80 border-2 border-amber-400/50 rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xl backdrop-blur-md">
+              <div className="flex items-center gap-3">
+                <div className="w-11 h-11 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center font-black shadow">
+                  <Crown className="w-6 h-6" />
+                </div>
+                <div>
+                  <div className="text-xs font-bold text-amber-300">
+                    司会者コントロール画面
+                  </div>
+                  <div className="text-lg font-black text-white">
+                    ききビール大会 進行パネル
+                  </div>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-2">
+                <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-400/20 border border-amber-300/40 text-amber-200">
+                  {roomData.status === 'waiting' && '📣 QR参加＆回答受付中'}
+                  {roomData.status === 'revealing' && '🥁 正解発表中'}
+                  {roomData.status === 'finished' && '🏆 最終結果発表済み'}
+                </span>
+                <button
+                  onClick={handleSimulateAnotherPlayer}
+                  className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-xs transition shadow"
+                >
+                  + 別回答者として試す
+                </button>
+              </div>
+            </div>
+
+            {roomData.status === 'waiting' && (
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                <div className="lg:col-span-6 bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-300 flex flex-col justify-between space-y-4">
+                  <div className="text-center space-y-1">
+                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-amber-950 font-black text-xs">
+                      <QrCode className="w-3.5 h-3.5" />
+                      <span>SCAN TO JOIN / コード入力不要！</span>
+                    </span>
+                    <h3 className="text-xl sm:text-2xl font-black text-amber-950 pt-1">
+                      スマホでこのQRコードを読み取って参加！
+                    </h3>
+                    <p className="text-xs font-bold text-amber-800">
+                      読み取るとそのままニックネーム入力＆回答画面に入れます
+                    </p>
+                  </div>
+
+                  {hasValidPublicUrl && !showUrlConfig ? (
+                    <div className="w-full flex flex-col items-center text-center bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-inner space-y-3">
+                      <button
+                        type="button"
+                        onClick={() => setShowQrZoomModal(true)}
+                        className="group relative rounded-2xl overflow-hidden focus:outline-none"
+                      >
+                        <img
+                          src={qrImageUrl}
+                          alt="参加用QRコード"
+                          className="w-60 h-60 sm:w-64 sm:h-64 object-contain mx-auto transition group-hover:scale-[1.02]"
+                        />
+                      </button>
+
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowQrZoomModal(true)}
+                          className="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs inline-flex items-center gap-1.5 border border-amber-300 transition"
+                        >
+                          <Maximize2 className="w-3.5 h-3.5" />
+                          <span>QRを全画面拡大</span>
+                        </button>
+
+                        <a
+                          href={inviteUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-black text-xs inline-flex items-center gap-1.5 border border-emerald-300 transition"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          <span>このリンクを別タブで開く</span>
+                        </a>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="w-full rounded-3xl bg-white border-2 border-amber-400 p-5 space-y-3 shadow-inner">
+                      <div className="flex items-start gap-2.5 text-left">
+                        <Share2 className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
+                        <div className="space-y-1">
+                          <div className="text-sm font-black text-amber-950">
+                            📱 公開URLを貼り付けるとQRコードが表示されます
+                          </div>
+                          <p className="text-xs font-bold text-amber-800 leading-relaxed">
+                            GitHub Pages 等で公開したURLを貼り付けてください（GitHub
+                            Pages 上で開いている場合は自動で表示されます）。
+                          </p>
+                        </div>
+                      </div>
+
+                      <input
+                        type="text"
+                        value={baseUrlInput}
+                        onChange={(e) => handleBaseUrlChange(e.target.value)}
+                        placeholder="https://...github.io/blind-beer-tasting/ を貼り付け"
+                        className="w-full px-3.5 py-3 rounded-xl bg-amber-50 border-2 border-amber-400 focus:border-amber-600 text-xs sm:text-sm font-bold text-amber-950 placeholder:text-stone-400 focus:outline-none"
+                      />
+
+                      {urlValidation.message && (
+                        <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 flex items-start gap-1.5">
+                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
+                          <span>{urlValidation.message}</span>
+                        </p>
+                      )}
+
+                      {hasValidPublicUrl && showUrlConfig && (
+                        <button
+                          type="button"
+                          onClick={() => setShowUrlConfig(false)}
+                          className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs transition"
+                        >
+                          このURLでQRコードを表示する
+                        </button>
+                      )}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    {hasValidPublicUrl && !showUrlConfig && (
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => copyToClipboard(inviteUrl, 'url')}
+                          className="py-3 px-4 rounded-2xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black flex items-center justify-center gap-1.5 transition"
+                        >
+                          {copiedType === 'url' ? (
+                            <Check className="w-4 h-4 text-emerald-700" />
+                          ) : (
+                            <Copy className="w-4 h-4" />
+                          )}
+                          <span>参加URLをコピー</span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyToClipboard(inviteShareMessage, 'message')
+                          }
+                          className="py-3 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-black flex items-center justify-center gap-1.5 transition shadow"
+                        >
+                          {copiedType === 'message' ? (
+                            <Check className="w-4 h-4" />
+                          ) : (
+                            <Share2 className="w-4 h-4" />
+                          )}
+                          <span>LINE・チャット招待文をコピー</span>
+                        </button>
+                      </div>
+                    )}
+
+                    {hasValidPublicUrl && !showUrlConfig && (
+                      <div className="pt-1 text-center">
+                        <button
+                          type="button"
+                          onClick={() => setShowUrlConfig(true)}
+                          className="text-[11px] font-bold text-amber-700 hover:text-amber-950 underline inline-flex items-center gap-1"
+                        >
+                          <Link2 className="w-3 h-3" />
+                          <span>QRコードのリンク先URLを変更する</span>
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6 bg-stone-900/90 border-2 border-amber-500/40 rounded-3xl p-6 shadow-2xl flex flex-col justify-between space-y-5">
+                  <div>
+                    <div className="flex items-center justify-between mb-4">
+                      <div>
+                        <h3 className="text-xl font-black text-amber-100 flex items-center gap-2">
+                          <Users className="w-5 h-5 text-amber-400" />
+                          <span>参加メンバー状況</span>
+                        </h3>
+                        <p className="text-xs text-amber-200/70 mt-0.5">
+                          回答提出済み:{' '}
+                          <strong className="text-amber-300 text-sm">
+                            {participants.filter((p) => p.submitted).length}
+                          </strong>{' '}
+                          / {participants.length} 名
+                        </p>
+                      </div>
+
+                      <button
+                        onClick={handleAddDemoParticipants}
+                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center gap-1 transition"
+                      >
+                        <UserPlus className="w-3.5 h-3.5" />
+                        <span>デモ回答者を追加</span>
+                      </button>
+                    </div>
+
+                    {participants.length === 0 ? (
+                      <div className="py-12 px-4 rounded-2xl border-2 border-dashed border-amber-500/30 text-center space-y-2">
+                        <GlassWater className="w-10 h-10 text-amber-400/60 mx-auto animate-pulse" />
+                        <p className="text-sm font-bold text-amber-200/80">
+                          回答者の参加を待っています...
+                        </p>
+                        <p className="text-xs text-amber-200/50">
+                          QRコードを読み取るか、「デモ回答者を追加」で動作を試せます
+                        </p>
+                      </div>
+                    ) : (
+                      <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
+                        {participants.map((p) => (
+                          <div
+                            key={p.id}
+                            className="p-3.5 rounded-2xl bg-stone-950/80 border border-amber-500/25 flex items-center justify-between gap-2"
+                          >
+                            <div className="flex items-center gap-2.5 min-w-0">
+                              <div
+                                className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${
+                                  p.submitted
+                                    ? 'bg-emerald-500 text-emerald-950'
+                                    : 'bg-amber-500/20 text-amber-300'
+                                }`}
+                              >
+                                {p.nickname?.slice(0, 1) || '🍺'}
+                              </div>
+                              <div className="truncate">
+                                <div className="font-bold text-sm text-amber-50 truncate">
+                                  {p.nickname}
+                                </div>
+                                {p.isDemo && (
+                                  <span className="text-[10px] text-amber-400/80 font-semibold">
+                                    デモ参加者
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+
+                            {p.submitted ? (
+                              <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1 shrink-0">
+                                <CheckCircle2 className="w-3.5 h-3.5" />
+                                回答提出済み
+                              </span>
+                            ) : (
+                              <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold animate-pulse shrink-0">
+                                回答中...
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  {secretAnswersData && (
+                    <details className="bg-stone-950/70 rounded-2xl p-3 border border-amber-500/20 text-xs">
+                      <summary className="cursor-pointer font-bold text-amber-300/90 flex items-center gap-1.5">
+                        <Eye className="w-3.5 h-3.5" />
+                        <span>
+                          司会者用：設定した正解と幻ビールをこっそり確認
+                        </span>
+                      </summary>
+                      <div className="mt-2.5 pt-2.5 border-t border-stone-800 space-y-1 text-amber-100/80">
+                        {CUP_LABELS.map((c) => (
+                          <div key={c} className="flex justify-between">
+                            <span className="font-bold text-amber-400">
+                              カップ {c}:
+                            </span>
+                            <span>{secretAnswersData.trueAnswers?.[c]}</span>
+                          </div>
+                        ))}
+                        <div className="flex justify-between pt-1 text-purple-300 font-bold">
+                          <span>幻のダミー:</span>
+                          <span>{secretAnswersData.dummyBeer}</span>
+                        </div>
+                      </div>
+                    </details>
+                  )}
+
+                  <button
+                    onClick={handleStartRevealPhase}
+                    disabled={
+                      participants.filter((p) => p.submitted).length === 0
+                    }
+                    className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 disabled:opacity-40 text-amber-950 font-black text-base shadow-xl transition flex items-center justify-center gap-2"
+                  >
+                    <Play className="w-5 h-5 fill-current" />
+                    <span>回答を締め切って正解発表へ進む！</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {roomData.status === 'revealing' && (
+              <div className="space-y-6">
+                <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-200 pb-4">
+                    <div>
+                      <span className="text-xs font-extrabold bg-amber-200 text-amber-900 px-3 py-1 rounded-full">
+                        STEP 4：ドキドキ正解発表
+                      </span>
+                      <h2 className="text-2xl sm:text-3xl font-black mt-2">
+                        カップ A から順番に正解を発表！
+                      </h2>
+                      <p className="text-sm text-amber-800 mt-0.5">
+                        ボタンを押すと回答者全員のスマホ画面がリアルタイムでめくれます！
+                      </p>
+                    </div>
+                    <div className="text-right">
+                      <span className="text-xs font-bold text-amber-700">
+                        発表済み
+                      </span>
+                      <div className="text-2xl font-black text-amber-950">
+                        {visibleRevealedCount} / 5 杯
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    {CUP_LABELS.map((cup, idx) => {
+                      const revealedBeer = roomData.revealedAnswers?.[cup];
+                      const isCurrentlyRolling =
+                        activeRollingCup === cup ||
+                        (revealingCup === cup && !revealedBeer);
+                      const isRevealed =
+                        Boolean(revealedBeer) && !isCurrentlyRolling;
+
+                      const prevCupRevealed =
+                        idx === 0 ||
+                        (Boolean(
+                          roomData.revealedAnswers?.[CUP_LABELS[idx - 1]]
+                        ) &&
+                          activeRollingCup !== CUP_LABELS[idx - 1]);
+
+                      const correctPlayers = participants.filter(
+                        (p) => p.submitted && p.answers?.[cup] === revealedBeer
+                      );
+
+                      return (
+                        <div
+                          key={cup}
+                          className={`rounded-3xl p-4 sm:p-5 border-2 transition-all ${
+                            isRevealed
+                              ? 'bg-gradient-to-r from-amber-100 via-yellow-50 to-white border-amber-400 shadow-md animate-pop-reveal'
+                              : isCurrentlyRolling
+                              ? 'bg-amber-900 text-amber-50 border-amber-400 animate-pulse shadow-xl'
+                              : 'bg-white border-amber-200'
+                          }`}
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                            <div className="flex items-center gap-4">
+                              <div
+                                className={`w-14 h-14 rounded-2xl font-black text-2xl flex items-center justify-center shadow-md shrink-0 ${
+                                  isRevealed
+                                    ? 'bg-gradient-to-br from-amber-500 to-yellow-500 text-white'
+                                    : 'bg-amber-950 text-amber-300'
+                                }`}
+                              >
+                                {cup}
+                              </div>
+
+                              <div>
+                                <div
+                                  className={`text-xs font-extrabold ${
+                                    isCurrentlyRolling
+                                      ? 'text-amber-300'
+                                      : 'text-amber-700'
+                                  }`}
+                                >
+                                  カップ {cup} のビール
+                                </div>
+
+                                {isCurrentlyRolling ? (
+                                  <div className="text-xl sm:text-2xl font-black text-amber-200 flex items-center gap-2 mt-1">
+                                    <span>🥁 ドラムロール中...！！</span>
+                                  </div>
+                                ) : isRevealed ? (
+                                  <div className="text-xl sm:text-2xl font-black text-amber-950 mt-0.5">
+                                    🍺 {revealedBeer}
+                                  </div>
+                                ) : (
+                                  <div className="text-base font-bold text-stone-400 mt-0.5">
+                                    ？？？ 未発表 ？？？
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {!isRevealed && !isCurrentlyRolling && (
+                              <button
+                                disabled={
+                                  Boolean(revealingCup) ||
+                                  Boolean(activeRollingCup)
+                                }
+                                onClick={() => handleRevealSingleCup(cup)}
+                                className={`px-6 py-3.5 rounded-2xl font-black text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2 shrink-0 ${
+                                  prevCupRevealed
+                                    ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 scale-100'
+                                    : 'bg-amber-200/70 hover:bg-amber-300 text-amber-900 text-xs'
+                                }`}
+                              >
+                                <Sparkles className="w-5 h-5" />
+                                <span>カップ {cup} の正解を発表！</span>
+                              </button>
+                            )}
+
+                            {isRevealed && (
+                              <div className="sm:text-right">
+                                <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs">
+                                  正解者: {correctPlayers.length} /{' '}
+                                  {
+                                    participants.filter((p) => p.submitted)
+                                      .length
+                                  }{' '}
+                                  名
+                                </span>
+                              </div>
+                            )}
+                          </div>
+
+                          {isRevealed && (
+                            <div className="mt-3 pt-3 border-t border-amber-200/80 flex flex-wrap items-center gap-1.5">
+                              <span className="text-xs font-bold text-amber-800 mr-1">
+                                ⭕ 正解した人:
+                              </span>
+                              {correctPlayers.length === 0 ? (
+                                <span className="text-xs font-bold text-stone-500">
+                                  なんと正解者ゼロ！難問でした！
+                                </span>
+                              ) : (
+                                correctPlayers.map((cp) => (
+                                  <span
+                                    key={cp.id}
+                                    className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-extrabold text-xs shadow-sm"
+                                  >
+                                    {cp.nickname}
+                                  </span>
+                                ))
+                              )}
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {visibleRevealedCount === 5 && !activeRollingCup && (
+                    <div className="pt-4 border-t-2 border-amber-300 space-y-3">
+                      <div className="p-4 rounded-2xl bg-purple-950 text-amber-100 flex items-center justify-between flex-wrap gap-2">
+                        <div className="text-sm font-bold">
+                          ✨ 注がれていなかった幻の1本：
+                          <strong className="text-amber-300 text-base ml-1">
+                            {secretAnswersData?.dummyBeer}
+                          </strong>
+                        </div>
+                        <span className="text-xs text-purple-200">
+                          全5杯の正解が出揃いました！
+                        </span>
+                      </div>
+
+                      <button
+                        onClick={handlePublishFinalRanking}
+                        className="w-full py-5 px-6 rounded-3xl bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 hover:from-yellow-300 hover:to-amber-400 text-amber-950 font-black text-xl shadow-2xl transition transform hover:scale-[1.01] flex items-center justify-center gap-3"
+                      >
+                        <Trophy className="w-7 h-7" />
+                        <span>最終ランキング＆特別コメントを一斉発表！</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {roomData.status === 'finished' && (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-400 space-y-6">
+                <div className="text-center space-y-2">
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-300 text-amber-950 font-black text-xs">
+                      <Trophy className="w-4 h-4" />
+                      <span>FINAL RANKING & DETAILS</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        unlockAudioContext();
+                        triggerGrandFinaleSequence();
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950 hover:bg-stone-800 text-yellow-300 font-black text-xs shadow transition"
+                    >
+                      <PartyPopper className="w-3.5 h-3.5" />
+                      <span>ド派手な結果発表エフェクトをもう一度再生！</span>
+                    </button>
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl font-black text-amber-950">
+                    ききビール大会 最終結果！
+                  </h2>
+                </div>
+
+                <div className="rounded-2xl bg-amber-100/90 border-2 border-amber-300 p-4 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs font-black text-amber-900 uppercase tracking-wider">
+                      🍺 今回の正解ラインナップ（カップ A〜E）
+                    </span>
+                    {finalRankingInfo.dummyBeer && (
+                      <span className="text-xs font-black text-purple-900 bg-purple-200/90 border border-purple-400 px-3 py-1 rounded-full">
+                        👻 注がれていなかった幻の1本：
+                        {finalRankingInfo.dummyBeer}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                    {CUP_LABELS.map((cup) => {
+                      const truth =
+                        roomData.allTrueAnswers?.[cup] ||
+                        secretAnswersData?.trueAnswers?.[cup] ||
+                        roomData.revealedAnswers?.[cup];
+                      return (
+                        <div
+                          key={cup}
+                          className="bg-white rounded-xl p-2.5 border border-amber-300 flex sm:flex-col items-center sm:items-start gap-2 sm:gap-1 shadow-sm"
+                        >
+                          <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black text-sm flex items-center justify-center shrink-0">
+                            {cup}
+                          </span>
+                          <span className="text-xs font-black text-amber-950 leading-snug">
+                            {truth}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-3.5">
+                  {finalRankingInfo.rankedParticipants.map((p) => {
+                    const isFirst = p.rank === 1;
+                    const commentObj = !isFirst
+                      ? getPersonalizedComment(p)
+                      : null;
+                    const isExpanded = expandedPlayerId === p.id;
+                    const truthMap =
+                      roomData.allTrueAnswers ||
+                      secretAnswersData?.trueAnswers ||
+                      roomData.revealedAnswers ||
+                      {};
+
+                    return (
+                      <div
+                        key={p.id}
+                        className={`rounded-3xl border-2 transition overflow-hidden ${
+                          isFirst
+                            ? 'bg-gradient-to-r from-yellow-200 via-amber-100 to-yellow-50 border-amber-500 shadow-lg'
+                            : 'bg-white border-amber-200 shadow-sm'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedPlayerId((prev) =>
+                              prev === p.id ? null : p.id
+                            )
+                          }
+                          className="w-full text-left p-4 sm:p-5 hover:bg-amber-400/10 transition"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl shrink-0 shadow ${
+                                  isFirst
+                                    ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-white'
+                                    : p.rank === 2
+                                    ? 'bg-stone-300 text-stone-800'
+                                    : p.rank === 3
+                                    ? 'bg-amber-700 text-amber-100'
+                                    : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
+                                {isFirst ? (
+                                  <Crown className="w-7 h-7" />
+                                ) : (
+                                  `${p.rank}位`
+                                )}
+                              </div>
+
+                              <div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-black text-lg sm:text-xl text-amber-950">
+                                    {p.nickname}
+                                  </span>
+                                  {isFirst && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-black">
+                                      👑 第1位 マイスター！
+                                    </span>
+                                  )}
+                                  {p.pickedDummy && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-xs font-extrabold">
+                                      ✨ 魔法の舌（幻ビール選択）
+                                    </span>
+                                  )}
+                                </div>
+                                {!isFirst && commentObj ? (
+                                  <p className="text-xs font-bold text-amber-800 mt-1">
+                                    💬 {commentObj.mainComment}
+                                  </p>
+                                ) : (
+                                  <p className="text-xs font-bold text-amber-800 mt-1">
+                                    ✨ 黄金に輝く伝説の「神の舌」認定！
+                                  </p>
+                                )}
+
+                                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                  {CUP_LABELS.map((cup) => {
+                                    const ans = p.answers?.[cup];
+                                    const truth = truthMap[cup];
+                                    const ok = ans && truth && ans === truth;
+                                    const isDummy =
+                                      finalRankingInfo.dummyBeer &&
+                                      ans === finalRankingInfo.dummyBeer;
+                                    return (
+                                      <span
+                                        key={cup}
+                                        className={`px-2 py-0.5 rounded-md text-[11px] font-black border ${
+                                          ok
+                                            ? 'bg-emerald-500 text-white border-emerald-600'
+                                            : isDummy
+                                            ? 'bg-purple-600 text-white border-purple-700'
+                                            : 'bg-rose-100 text-rose-800 border-rose-300'
+                                        }`}
+                                      >
+                                        {cup}:{ok ? '⭕' : isDummy ? '👻' : '❌'}
+                                      </span>
+                                    );
+                                  })}
+                                  <span className="text-[11px] font-extrabold text-amber-700 underline ml-1">
+                                    {isExpanded
+                                      ? '▲ 個別シートを閉じる'
+                                      : '▼ 個別結果＆回答内訳を見る'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="sm:text-right shrink-0">
+                              <span className="text-xs font-bold text-amber-700 block">
+                                正解数
+                              </span>
+                              <span className="text-2xl font-black text-amber-950">
+                                5問中 {p.correctCount}問正解
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="px-4 pb-5 pt-3 bg-amber-50/90 border-t-2 border-amber-200 space-y-3">
+                            <div
+                              className={`rounded-2xl p-3.5 border text-xs font-bold ${
+                                isFirst
+                                  ? 'bg-gradient-to-r from-amber-950 to-stone-900 text-yellow-300 border-yellow-400'
+                                  : commentObj?.isMagicTongue
+                                  ? 'bg-purple-950 text-purple-100 border-purple-400'
+                                  : 'bg-white text-amber-900 border-amber-300'
+                              }`}
+                            >
+                              <div className="font-black text-sm mb-0.5">
+                                📱 {p.nickname} さんに表示された結果コメント：
+                              </div>
+                              {isFirst ? (
+                                <p>
+                                  🎉 第1位！黄金に輝く伝説の「神の舌」認定！違いがわかる最高のビールマイスターです🍻
+                                </p>
+                              ) : (
+                                <>
+                                  <p className="font-black text-amber-500">
+                                    【{commentObj?.badge}】
+                                    {commentObj?.mainComment}
+                                  </p>
+                                  <p className="opacity-90 mt-0.5">
+                                    {commentObj?.subComment}
+                                  </p>
+                                </>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                              {CUP_LABELS.map((cup) => {
+                                const ans = p.answers?.[cup];
+                                const truth = truthMap[cup];
+                                const ok = ans && truth && ans === truth;
+                                const isDummy =
+                                  finalRankingInfo.dummyBeer &&
+                                  ans === finalRankingInfo.dummyBeer;
+                                return (
+                                  <div
+                                    key={cup}
+                                    className={`rounded-xl p-2.5 border text-xs ${
+                                      ok
+                                        ? 'bg-emerald-50 border-emerald-400'
+                                        : isDummy
+                                        ? 'bg-purple-50 border-purple-400'
+                                        : 'bg-rose-50/70 border-rose-300'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between font-black mb-1">
+                                      <span>カップ {cup}</span>
+                                      <span>
+                                        {ok ? '⭕正解' : isDummy ? '👻幻!' : '❌'}
+                                      </span>
+                                    </div>
+                                    <div className="font-extrabold text-amber-950">
+                                      予想: {ans || '未回答'}
+                                    </div>
+                                    {!ok && (
+                                      <div className="text-[11px] font-bold text-amber-700 mt-0.5">
+                                        正解: {truth}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-4 border-t border-amber-200 flex flex-wrap justify-between items-center gap-3">
+                  <button
+                    onClick={() => {
+                      setSetupStep(1);
+                      setViewMode('host_setup');
+                    }}
+                    className="px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition shadow"
+                  >
+                    新しいききビール大会を開く
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {viewMode === 'player' && (
+          <div className="max-w-lg mx-auto space-y-6">
+            {!roomData ? (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-7 text-center shadow-2xl border-4 border-amber-300 space-y-4">
+                <AlertCircle className="w-12 h-12 text-amber-600 mx-auto" />
+                <h2 className="text-xl font-black">
+                  ルーム「{roomCode}」を探しています...
+                </h2>
+                <button
+                  onClick={() => setViewMode('home')}
+                  className="px-6 py-3 rounded-2xl bg-amber-500 text-amber-950 font-black text-sm"
+                >
+                  トップ画面へ戻る
+                </button>
+              </div>
+            ) : !currentParticipant ? (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
+                <div className="text-center space-y-2">
+                  <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center mx-auto shadow-lg">
+                    <Beer className="w-9 h-9" />
+                  </div>
+                  <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs">
+                    ✅ 大会ルームに接続しました！
+                  </span>
+                  <h2 className="text-2xl font-black">
+                    ききビール大会へようこそ！
+                  </h2>
+                  <p className="text-sm text-amber-800">
+                    あなたのニックネームを入力するだけで、すぐに回答を始められます🍺
+                  </p>
+                </div>
+
+                <form onSubmit={handleRegisterNickname} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-extrabold text-amber-800 mb-1.5">
+                      あなたのニックネーム
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={nicknameInput}
+                      onChange={(e) => setNicknameInput(e.target.value)}
+                      placeholder="例：ビール大好きタロウ"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-white border-2 border-amber-300 focus:border-amber-600 font-bold text-base text-amber-950 focus:outline-none shadow-inner"
+                      autoFocus
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
+                  >
+                    <span>参加してビールを予想する！</span>
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </form>
+
+                <div className="pt-3 border-t border-amber-200 text-center space-y-2">
+                  {roomData.hostId === authUser?.uid && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          hostedRoomCodeRef.current = roomCode;
+                          setViewMode('host_room');
+                        }}
+                        className="text-xs font-black text-amber-800 bg-amber-200/80 hover:bg-amber-300 px-3.5 py-1.5 rounded-xl transition"
+                      >
+                        👑 このルームの司会者管理画面に切り替える（PCリロード時）
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      manualModeSelectedRef.current = true;
+                      setSetupStep(1);
+                      setViewMode('host_setup');
+                    }}
+                    className="text-xs font-bold text-amber-700 hover:text-amber-950 underline block mx-auto"
+                  >
+                    新しく自分が司会者として大会を開く場合はこちら
+                  </button>
+                </div>
+              </div>
+            ) : (!currentParticipant.submitted || isEditingSubmitted) &&
+              roomData.status === 'waiting' ? (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-7 shadow-2xl border-4 border-amber-300 space-y-6">
+                <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                  <div>
+                    <span className="text-xs font-extrabold text-amber-700">
+                      チャレンジャー: {currentParticipant.nickname} さん
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-black">
+                      {currentParticipant.submitted
+                        ? '予想を修正中...'
+                        : '5杯のビールを予想しよう！'}
+                    </h2>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
+                    ROOM {roomCode}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-xs text-amber-950 font-bold leading-relaxed">
+                  💡 候補は <strong>6種類のビール</strong> ですが、カップ A〜E
+                  に注がれているのは{' '}
+                  <strong className="text-rose-700 underline">
+                    すべて異なる5種類だけ
+                  </strong>{' '}
+                  です！（同じビールを2つのカップで選ぶことはできません）
+                </div>
+
+                <div className="space-y-4">
+                  {CUP_LABELS.map((cup) => {
+                    const currentChoice = playerChoices[cup];
+                    const isCupDuplicated =
+                      playerDuplicateInfo.duplicateCupSet.has(cup);
+                    const duplicatedOtherCups = currentChoice
+                      ? CUP_LABELS.filter(
+                          (other) =>
+                            other !== cup &&
+                            playerChoices[other] === currentChoice
+                        )
+                      : [];
+
+                    return (
+                      <div
+                        key={cup}
+                        className={`rounded-2xl p-4 border-2 shadow-sm space-y-3 transition ${
+                          isCupDuplicated
+                            ? 'bg-rose-50/90 border-rose-400 ring-2 ring-rose-300/60'
+                            : 'bg-white border-amber-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`w-9 h-9 rounded-xl text-white font-black text-lg flex items-center justify-center shadow ${
+                                isCupDuplicated
+                                  ? 'bg-gradient-to-br from-rose-500 to-red-600'
+                                  : 'bg-gradient-to-br from-amber-400 to-amber-600'
+                              }`}
+                            >
+                              {cup}
+                            </span>
+                            <span className="font-black text-base">
+                              カップ {cup} はどれ？
+                            </span>
+                          </div>
+                          {isCupDuplicated ? (
+                            <span className="text-xs font-black text-white bg-rose-600 px-2.5 py-1 rounded-full shadow-sm">
+                              ⚠️ カップ{duplicatedOtherCups.join('・')}と重複！
+                            </span>
+                          ) : currentChoice ? (
+                            <span className="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+                              選択済み
+                            </span>
+                          ) : (
+                            <span className="text-xs font-bold text-stone-400">
+                              未選択
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2">
+                          {(roomData.beers || []).map((beerName) => {
+                            const isSelected = currentChoice === beerName;
+                            const otherCupsUsingThis = CUP_LABELS.filter(
+                              (other) =>
+                                other !== cup &&
+                                playerChoices[other] === beerName
+                            );
+                            const isConflictSelected =
+                              isSelected && otherCupsUsingThis.length > 0;
+
+                            return (
+                              <button
+                                key={beerName}
+                                type="button"
+                                onClick={() => {
+                                  unlockAudioContext();
+                                  setPlayerSubmitError('');
+                                  setPlayerChoices((prev) => ({
+                                    ...prev,
+                                    [cup]: beerName,
+                                  }));
+                                }}
+                                className={`w-full text-left px-3.5 py-2.5 rounded-xl border-2 font-bold text-sm transition flex items-center justify-between gap-2 ${
+                                  isConflictSelected
+                                    ? 'bg-rose-600 border-rose-700 text-white shadow-md'
+                                    : isSelected
+                                    ? 'bg-amber-500 border-amber-600 text-amber-950 shadow-md'
+                                    : otherCupsUsingThis.length > 0
+                                    ? 'bg-stone-100/80 border-stone-200 text-stone-500 hover:bg-amber-100/60'
+                                    : 'bg-amber-50/50 border-amber-200/80 text-amber-950 hover:bg-amber-100'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2">
+                                  <span
+                                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                      isConflictSelected
+                                        ? 'border-white bg-white text-rose-600'
+                                        : isSelected
+                                        ? 'border-amber-950 bg-amber-950 text-amber-300'
+                                        : 'border-amber-400 bg-white'
+                                    }`}
+                                  >
+                                    {isSelected && '✓'}
+                                  </span>
+                                  <span>{beerName}</span>
+                                </span>
+
+                                {otherCupsUsingThis.length > 0 && (
+                                  <span
+                                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                                      isConflictSelected
+                                        ? 'bg-white text-rose-700'
+                                        : 'text-amber-800 bg-amber-200/80'
+                                    }`}
+                                  >
+                                    {isConflictSelected
+                                      ? `⚠️ ${otherCupsUsingThis.join('・')}と重複`
+                                      : `${otherCupsUsingThis.join('・')}で選択中`}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {(playerDuplicateInfo.hasDuplicates || playerSubmitError) && (
+                  <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-xs sm:text-sm font-black flex items-start gap-2.5 shadow-md">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      {playerDuplicateInfo.hasDuplicates ? (
+                        <>
+                          <div>
+                            ⚠️ 同じビールが複数のカップで選ばれているため提出できません！
+                          </div>
+                          <div className="text-xs font-bold text-rose-800">
+                            重複中：
+                            {playerDuplicateInfo.duplicateGroups
+                              .map(
+                                (g) =>
+                                  `「${g.beer}」（カップ${g.cups.join('・')}）`
+                              )
+                              .join('、')}
+                          </div>
+                        </>
+                      ) : (
+                        <div>{playerSubmitError}</div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <button
+                    disabled={isSubmittingAnswer}
+                    onClick={handleSubmitPlayerAnswers}
+                    className={`w-full py-4 px-6 rounded-2xl disabled:opacity-40 font-black text-lg shadow-xl transition ${
+                      playerDuplicateInfo.hasDuplicates
+                        ? 'bg-rose-200 hover:bg-rose-300 text-rose-900 border-2 border-rose-400'
+                        : 'bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950'
+                    }`}
+                  >
+                    {isSubmittingAnswer
+                      ? '送信中...'
+                      : playerDuplicateInfo.hasDuplicates
+                      ? '⚠️ 重複している回答を直してください'
+                      : currentParticipant.submitted
+                      ? '修正した回答で再提出する！'
+                      : 'この予想で回答を提出する！'}
+                  </button>
+
+                  {currentParticipant.submitted && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingSubmitted(false)}
+                      className="w-full py-2.5 rounded-xl bg-amber-200/70 hover:bg-amber-200 text-amber-900 font-bold text-xs transition"
+                    >
+                      修正をやめて回答シートに戻る
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {roomData.status === 'finished' && myFinalResult && (
+                  <div className="animate-pop-reveal space-y-4">
+                    <div className="bg-amber-950/85 border-2 border-amber-400/50 rounded-2xl p-2.5 flex flex-col gap-2.5 shadow-xl">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[
+                          { id: 'both', label: '✨ 両方見る' },
+                          { id: 'mine', label: '🍺 自分の結果' },
+                          {
+                            id: 'ranking',
+                            label: `🏆 全体順位(${finalRankingInfo.rankedParticipants.length})`,
+                          },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setPlayerResultTab(tab.id)}
+                            className={`py-2 px-2 rounded-xl font-black text-xs transition ${
+                              playerResultTab === tab.id
+                                ? 'bg-gradient-to-r from-yellow-300 to-amber-400 text-amber-950 shadow'
+                                : 'bg-stone-900/80 text-amber-200 hover:bg-stone-800'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          unlockAudioContext();
+                          triggerGrandFinaleSequence({
+                            isMagicOnly:
+                              myFinalResult.rank !== 1 &&
+                              myFinalResult.pickedDummy,
+                            showConfetti: myFinalResult.rank === 1,
+                          });
+                        }}
+                        className="w-full py-2 px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-yellow-300 font-black text-xs border border-yellow-300/40 flex items-center justify-center gap-1.5 transition"
+                      >
+                        <PartyPopper className="w-4 h-4" />
+                        <span>
+                          🎉 大げさな結果発表エフェクトをもう一度見る！
+                        </span>
+                      </button>
+                    </div>
+
+                    {playerResultTab !== 'ranking' &&
+                      (myFinalResult.rank === 1 ? (
+                        <div className="relative rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-amber-950 shadow-[0_0_60px_rgba(251,191,36,0.75)] border-4 border-yellow-100 overflow-hidden text-center space-y-5">
+                          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-100 to-amber-300 mx-auto flex items-center justify-center shadow-2xl border-4 border-white animate-bounce">
+                            <Trophy className="w-14 h-14 text-amber-700" />
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-950 text-yellow-300 font-black text-xs tracking-widest uppercase shadow">
+                              <Crown className="w-4 h-4 text-yellow-300" />
+                              <span>CHAMPION OF BEER TASTING</span>
+                            </div>
+                            <h2 className="text-4xl sm:text-5xl font-black tracking-tight text-amber-950 drop-shadow-sm pt-1">
+                              🎉 第 1 位 🎉
+                            </h2>
+                            <p className="text-lg font-black text-amber-950/90">
+                              おめでとうございます、{myFinalResult.nickname}{' '}
+                              さん！
+                            </p>
+                          </div>
+
+                          <div className="bg-white/90 backdrop-blur rounded-2xl p-4 shadow-inner border-2 border-yellow-200">
+                            <div className="text-xs font-extrabold text-amber-700">
+                              あなたの最終スコア
+                            </div>
+                            <div className="text-3xl sm:text-4xl font-black text-amber-950 mt-0.5">
+                              5問中 {myFinalResult.correctCount}問正解！
+                            </div>
+                          </div>
+
+                          <div className="bg-amber-950/90 text-amber-100 rounded-2xl p-4 text-sm font-bold leading-relaxed shadow-lg border border-yellow-300/40">
+                            ✨ 黄金に輝く伝説の「神の舌」認定！ ✨
+                            <br />
+                            違いがわかる最高のビールマイスターです！勝利の美酒で乾杯しましょう🍻
+                          </div>
+                        </div>
+                      ) : (
+                        (() => {
+                          const comment = getPersonalizedComment(myFinalResult);
+                          return (
+                            <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-b from-amber-50 to-amber-100 text-amber-950 shadow-2xl border-4 border-amber-300 text-center space-y-5">
+                              <div className="space-y-1">
+                                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-amber-950 font-extrabold text-xs">
+                                  <Award className="w-4 h-4" />
+                                  <span>あなたの最終結果</span>
+                                </span>
+                                <div className="text-4xl font-black text-amber-950 pt-1">
+                                  第 {myFinalResult.rank} 位
+                                </div>
+                                <div className="text-xl font-black text-amber-800">
+                                  5問中 {myFinalResult.correctCount}問正解！
+                                </div>
+                              </div>
+
+                              {comment && (
+                                <div
+                                  className={`rounded-2xl p-5 text-left shadow-lg border-2 space-y-2 ${
+                                    comment.isMagicTongue
+                                      ? 'bg-gradient-to-br from-purple-950 via-indigo-950 to-amber-950 text-amber-50 border-purple-400'
+                                      : 'bg-white text-amber-950 border-amber-300'
+                                  }`}
+                                >
+                                  <div
+                                    className={`inline-block px-3 py-1 rounded-full text-xs font-black ${
+                                      comment.isMagicTongue
+                                        ? 'bg-purple-400 text-purple-950'
+                                        : 'bg-amber-200 text-amber-900'
+                                    }`}
+                                  >
+                                    {comment.badge}
+                                  </div>
+                                  <p
+                                    className={`text-base sm:text-lg font-black leading-snug ${
+                                      comment.isMagicTongue
+                                        ? 'text-amber-300'
+                                        : 'text-amber-950'
+                                    }`}
+                                  >
+                                    {comment.mainComment}
+                                  </p>
+                                  <p
+                                    className={`text-xs font-bold leading-relaxed ${
+                                      comment.isMagicTongue
+                                        ? 'text-purple-200'
+                                        : 'text-amber-800'
+                                    }`}
+                                  >
+                                    {comment.subComment}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()
+                      ))}
+                  </div>
+                )}
+
+                {(roomData.status !== 'finished' ||
+                  playerResultTab !== 'ranking') && (
+                  <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-300 space-y-4">
+                    <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                      <div>
+                        <div className="text-xs font-extrabold text-amber-700">
+                          {currentParticipant.nickname} さんの回答シート
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-black">
+                          {roomData.status === 'waiting' &&
+                            '司会者の正解発表を待っています...'}
+                          {roomData.status === 'revealing' &&
+                            '🥁 リアルタイム正解発表中！'}
+                          {roomData.status === 'finished' &&
+                            'あなたの回答と正解一覧'}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {roomData.status === 'waiting' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPlayerChoices({
+                                A: currentParticipant.answers?.A || '',
+                                B: currentParticipant.answers?.B || '',
+                                C: currentParticipant.answers?.C || '',
+                                D: currentParticipant.answers?.D || '',
+                                E: currentParticipant.answers?.E || '',
+                              });
+                              setPlayerSubmitError('');
+                              setIsEditingSubmitted(true);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs flex items-center gap-1 shadow transition"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>回答を修正</span>
+                          </button>
+                        )}
+                        <div className="px-3 py-1.5 rounded-xl bg-amber-200 text-amber-950 font-black text-xs">
+                          公開済み: {visibleRevealedCount} / 5
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {CUP_LABELS.map((cup) => {
+                        const myAns = currentParticipant.answers?.[cup];
+                        const revealedTruth = roomData.revealedAnswers?.[cup];
+                        const isRevealed =
+                          Boolean(revealedTruth) && activeRollingCup !== cup;
+                        const isCorrect = isRevealed && myAns === revealedTruth;
+                        const isDummyPick =
+                          roomData.status === 'finished' &&
+                          roomData.dummyBeer &&
+                          myAns === roomData.dummyBeer;
+
+                        return (
+                          <div
+                            key={cup}
+                            className={`rounded-2xl p-4 border-2 transition-all ${
+                              !isRevealed
+                                ? 'bg-white border-amber-200'
+                                : isCorrect
+                                ? 'bg-emerald-50 border-emerald-400 shadow-md animate-pop-reveal'
+                                : 'bg-rose-50/80 border-rose-300 animate-pop-reveal'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-3">
+                                <div
+                                  className={`w-10 h-10 rounded-xl font-black text-lg flex items-center justify-center shrink-0 shadow ${
+                                    !isRevealed
+                                      ? 'bg-amber-500 text-white'
+                                      : isCorrect
+                                      ? 'bg-emerald-500 text-white'
+                                      : 'bg-rose-500 text-white'
+                                  }`}
+                                >
+                                  {cup}
+                                </div>
+
+                                <div className="space-y-1">
+                                  <div className="text-xs font-bold text-amber-800">
+                                    あなたの予想:
+                                  </div>
+                                  <div className="font-black text-sm sm:text-base text-amber-950 flex items-center gap-1.5 flex-wrap">
+                                    <span>{myAns || '（未回答）'}</span>
+                                    {isDummyPick && (
+                                      <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">
+                                        👻 幻のダミービール！
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {isRevealed ? (
+                                    <div className="pt-1 text-xs sm:text-sm font-extrabold text-amber-900">
+                                      👉 正解:{' '}
+                                      <span className="underline decoration-amber-500 decoration-2">
+                                        {revealedTruth}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div className="pt-1 text-xs font-bold text-stone-400">
+                                      👉 正解: ドキドキ発表待ち...
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="shrink-0">
+                                {!isRevealed ? (
+                                  <span className="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
+                                    待機中
+                                  </span>
+                                ) : isCorrect ? (
+                                  <div className="flex flex-col items-center text-emerald-600">
+                                    <CheckCircle2 className="w-8 h-8 fill-emerald-100" />
+                                    <span className="text-[11px] font-black">
+                                      正解！⭕
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center text-rose-600">
+                                    <XCircle className="w-8 h-8 fill-rose-100" />
+                                    <span className="text-[11px] font-black">
+                                      不正解❌
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {roomData.status === 'finished' && roomData.dummyBeer && (
+                      <div className="p-3.5 rounded-2xl bg-purple-100 border border-purple-300 text-purple-950 text-xs font-bold text-center">
+                        👻 今回どのカップにも注がれていなかった1本は
+                        <strong className="mx-1 text-purple-900 underline">
+                          「{roomData.dummyBeer}」
+                        </strong>
+                        でした！
+                      </div>
+                    )}
+                  </div>
+                )}
+
+                {roomData.status === 'finished' &&
+                  playerResultTab !== 'mine' && (
+                    <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-400 space-y-4">
+                      <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                        <div>
+                          <span className="text-xs font-extrabold text-amber-700 flex items-center gap-1">
+                            <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                            <span>OVERALL RANKING</span>
+                          </span>
+                          <h3 className="text-lg sm:text-xl font-black">
+                            全体の順位＆みんなの回答
+                          </h3>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
+                          全 {finalRankingInfo.rankedParticipants.length} 名
+                        </span>
+                      </div>
+
+                      <div className="space-y-3">
+                        {finalRankingInfo.rankedParticipants.map((p) => {
+                          const isMe = p.id === activeActorId;
+                          const isFirst = p.rank === 1;
+                          const commentObj = !isFirst
+                            ? getPersonalizedComment(p)
+                            : null;
+                          const isExpanded = expandedPlayerId === p.id;
+                          const truthMap =
+                            roomData.allTrueAnswers ||
+                            roomData.revealedAnswers ||
+                            {};
+
+                          return (
+                            <div
+                              key={p.id}
+                              className={`rounded-2xl border-2 transition overflow-hidden ${
+                                isMe
+                                  ? 'bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-amber-500 ring-2 ring-amber-400/60 shadow-md'
+                                  : isFirst
+                                  ? 'bg-yellow-50 border-amber-400 shadow-sm'
+                                  : 'bg-white border-amber-200'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedPlayerId((prev) =>
+                                    prev === p.id ? null : p.id
+                                  )
+                                }
+                                className="w-full text-left p-3.5 hover:bg-amber-400/10 transition"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div
+                                      className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow ${
+                                        isFirst
+                                          ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-white'
+                                          : p.rank === 2
+                                          ? 'bg-stone-300 text-stone-800'
+                                          : p.rank === 3
+                                          ? 'bg-amber-700 text-amber-100'
+                                          : 'bg-amber-100 text-amber-900'
+                                      }`}
+                                    >
+                                      {isFirst ? (
+                                        <Crown className="w-5 h-5" />
+                                      ) : (
+                                        `${p.rank}位`
+                                      )}
+                                    </div>
+
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-black text-sm sm:text-base text-amber-950 truncate">
+                                          {p.nickname}
+                                        </span>
+                                        {isMe && (
+                                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
+                                            あなた
+                                          </span>
+                                        )}
+                                        {p.pickedDummy && (
+                                          <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">
+                                            ✨魔法の舌
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-1 mt-1">
+                                        {CUP_LABELS.map((cup) => {
+                                          const ans = p.answers?.[cup];
+                                          const truth = truthMap[cup];
+                                          const ok =
+                                            ans && truth && ans === truth;
+                                          const isDummy =
+                                            roomData.dummyBeer &&
+                                            ans === roomData.dummyBeer;
+                                          return (
+                                            <span
+                                              key={cup}
+                                              className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+                                                ok
+                                                  ? 'bg-emerald-500 text-white'
+                                                  : isDummy
+                                                  ? 'bg-purple-600 text-white'
+                                                  : 'bg-rose-100 text-rose-800'
+                                              }`}
+                                            >
+                                              {cup}:
+                                              {ok ? '⭕' : isDummy ? '👻' : '❌'}
+                                            </span>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="text-right shrink-0">
+                                    <div className="text-base sm:text-lg font-black text-amber-950">
+                                      {p.correctCount}/5問
+                                    </div>
+                                    <div className="text-[10px] font-extrabold text-amber-700 underline">
+                                      {isExpanded ? '▲閉じる' : '▼回答内訳'}
+                                    </div>
+                                  </div>
+                                </div>
+                              </button>
+
+                              {isExpanded && (
+                                <div className="px-3.5 pb-3.5 pt-2.5 bg-amber-50/90 border-t border-amber-200 space-y-2 text-xs">
+                                  {!isFirst && commentObj && (
+                                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 font-bold text-amber-900">
+                                      💬 {commentObj.mainComment}
+                                    </div>
+                                  )}
+                                  <div className="space-y-1.5">
+                                    {CUP_LABELS.map((cup) => {
+                                      const ans = p.answers?.[cup];
+                                      const truth = truthMap[cup];
+                                      const ok = ans && truth && ans === truth;
+                                      const isDummy =
+                                        roomData.dummyBeer &&
+                                        ans === roomData.dummyBeer;
+                                      return (
+                                        <div
+                                          key={cup}
+                                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-amber-200/80"
+                                        >
+                                          <span className="font-black text-amber-900">
+                                            カップ {cup}:{' '}
+                                            <span className="text-amber-950">
+                                              {ans || '未回答'}
+                                            </span>
+                                          </span>
+                                          <span className="font-black shrink-0 ml-2">
+                                            {ok ? (
+                                              <span className="text-emerald-600">
+                                                ⭕ 正解
+                                              </span>
+                                            ) : isDummy ? (
+                                              <span className="text-purple-700">
+                                                👻 幻ビール
+                                              </span>
+                                            ) : (
+                                              <span className="text-rose-600">
+                                                ❌
+                                              </span>
+                                            )}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
