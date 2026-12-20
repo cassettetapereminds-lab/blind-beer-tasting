@@ -356,14 +356,20 @@ const appId =
     : 'blind-beer-tasting-party';
 
 // ==========================================
-// Web Audio API 簡易サウンドエフェクト
+// Web Audio API ゴージャス・サウンドエンジン
+// （ブラスセクション・スネア＆ティンパニ・シンバル・ホールエコー合成）
 // ==========================================
 let sharedAudioCtx = null;
+let sharedNoiseBuffer = null;
+let sharedMasterBus = null;
+
 const getSharedAudioContext = () => {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
   if (!AudioContextClass) return null;
   if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
     sharedAudioCtx = new AudioContextClass();
+    sharedNoiseBuffer = null;
+    sharedMasterBus = null;
   }
   if (sharedAudioCtx.state === 'suspended') {
     sharedAudioCtx.resume().catch(() => {});
@@ -371,156 +377,394 @@ const getSharedAudioContext = () => {
   return sharedAudioCtx;
 };
 
+// 音割れを防ぎつつ迫力とホール残響を出すマスターバス
+const getMasterAudioBus = (ctx) => {
+  if (sharedMasterBus) return sharedMasterBus;
+
+  const compressor = ctx.createDynamicsCompressor();
+  compressor.threshold.setValueAtTime(-14, ctx.currentTime);
+  compressor.knee.setValueAtTime(18, ctx.currentTime);
+  compressor.ratio.setValueAtTime(6, ctx.currentTime);
+  compressor.attack.setValueAtTime(0.003, ctx.currentTime);
+  compressor.release.setValueAtTime(0.22, ctx.currentTime);
+
+  const masterGain = ctx.createGain();
+  masterGain.gain.setValueAtTime(0.85, ctx.currentTime);
+
+  // ホールのような広がりを作るエコーセンド
+  const delay = ctx.createDelay(1.0);
+  delay.delayTime.setValueAtTime(0.17, ctx.currentTime);
+  const feedback = ctx.createGain();
+  feedback.gain.setValueAtTime(0.26, ctx.currentTime);
+  const echoFilter = ctx.createBiquadFilter();
+  echoFilter.type = 'lowpass';
+  echoFilter.frequency.setValueAtTime(3200, ctx.currentTime);
+  const wetGain = ctx.createGain();
+  wetGain.gain.setValueAtTime(0.24, ctx.currentTime);
+
+  delay.connect(echoFilter);
+  echoFilter.connect(feedback);
+  feedback.connect(delay);
+  echoFilter.connect(wetGain);
+
+  compressor.connect(masterGain);
+  wetGain.connect(masterGain);
+  masterGain.connect(ctx.destination);
+
+  sharedMasterBus = {
+    dry: compressor,
+    reverb: delay,
+  };
+  return sharedMasterBus;
+};
+
+// スネアやシンバル用のホワイトノイズバッファ生成
+const getNoiseBuffer = (ctx) => {
+  if (sharedNoiseBuffer) return sharedNoiseBuffer;
+  const bufferSize = ctx.sampleRate * 2;
+  const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+  const output = buffer.getChannelData(0);
+  for (let i = 0; i < bufferSize; i++) {
+    output[i] = Math.random() * 2 - 1;
+  }
+  sharedNoiseBuffer = buffer;
+  return buffer;
+};
+
+// 豪華な金管ブラス音（デチューン2重オシレーター＋ブラスフィルターエンベロープ）
+const triggerBrassVoice = (ctx, bus, freq, startTime, duration, volume = 0.16) => {
+  const filter = ctx.createBiquadFilter();
+  filter.type = 'lowpass';
+  filter.Q.setValueAtTime(1.8, startTime);
+  filter.frequency.setValueAtTime(Math.min(freq * 1.4, 900), startTime);
+  filter.frequency.exponentialRampToValueAtTime(
+    Math.min(freq * 6.5, 6800),
+    startTime + Math.min(0.07, duration * 0.35)
+  );
+  filter.frequency.exponentialRampToValueAtTime(
+    Math.min(freq * 3.8, 3800),
+    startTime + duration
+  );
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + 0.025);
+  gain.gain.setValueAtTime(volume * 0.88, startTime + Math.min(0.08, duration * 0.4));
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration + 0.06);
+
+  [-6, 6].forEach((detuneCents, idx) => {
+    const osc = ctx.createOscillator();
+    osc.type = idx === 0 ? 'sawtooth' : 'triangle';
+    osc.frequency.setValueAtTime(freq, startTime);
+    osc.detune.setValueAtTime(detuneCents, startTime);
+    osc.connect(filter);
+    osc.start(startTime);
+    osc.stop(startTime + duration + 0.08);
+  });
+
+  filter.connect(gain);
+  gain.connect(bus.dry);
+  gain.connect(bus.reverb);
+};
+
+// キラキラ輝くベル・グロッケンシュピール音
+const triggerBellNote = (ctx, bus, freq, startTime, duration, volume = 0.14) => {
+  const oscMain = ctx.createOscillator();
+  const oscOvertone = ctx.createOscillator();
+  const gain = ctx.createGain();
+  const overtoneGain = ctx.createGain();
+
+  oscMain.type = 'sine';
+  oscMain.frequency.setValueAtTime(freq, startTime);
+
+  oscOvertone.type = 'triangle';
+  oscOvertone.frequency.setValueAtTime(freq * 2.0, startTime);
+  overtoneGain.gain.setValueAtTime(0.3, startTime);
+
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + 0.008);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  oscMain.connect(gain);
+  oscOvertone.connect(overtoneGain);
+  overtoneGain.connect(gain);
+  gain.connect(bus.dry);
+  gain.connect(bus.reverb);
+
+  oscMain.start(startTime);
+  oscOvertone.start(startTime);
+  oscMain.stop(startTime + duration + 0.04);
+  oscOvertone.stop(startTime + duration + 0.04);
+};
+
+// リアルなスネアドラム音（スナッピーノイズ＋胴鳴り）
+const triggerSnareHit = (ctx, bus, startTime, velocity = 0.2) => {
+  const noiseSrc = ctx.createBufferSource();
+  noiseSrc.buffer = getNoiseBuffer(ctx);
+
+  const bandpass = ctx.createBiquadFilter();
+  bandpass.type = 'bandpass';
+  bandpass.frequency.setValueAtTime(2200, startTime);
+  bandpass.Q.setValueAtTime(0.9, startTime);
+
+  const noiseGain = ctx.createGain();
+  noiseGain.gain.setValueAtTime(velocity, startTime);
+  noiseGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.075);
+
+  noiseSrc.connect(bandpass);
+  bandpass.connect(noiseGain);
+  noiseGain.connect(bus.dry);
+
+  noiseSrc.start(startTime);
+  noiseSrc.stop(startTime + 0.08);
+
+  const bodyOsc = ctx.createOscillator();
+  const bodyGain = ctx.createGain();
+  bodyOsc.type = 'triangle';
+  bodyOsc.frequency.setValueAtTime(210, startTime);
+  bodyOsc.frequency.exponentialRampToValueAtTime(115, startTime + 0.045);
+  bodyGain.gain.setValueAtTime(velocity * 0.65, startTime);
+  bodyGain.gain.exponentialRampToValueAtTime(0.0001, startTime + 0.05);
+
+  bodyOsc.connect(bodyGain);
+  bodyGain.connect(bus.dry);
+  bodyOsc.start(startTime);
+  bodyOsc.stop(startTime + 0.055);
+};
+
+// 重厚なオーケストラ・ティンパニ／バスドラム音
+const triggerTimpaniHit = (ctx, bus, freq, startTime, duration = 0.45, volume = 0.35) => {
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.type = 'sine';
+  osc.frequency.setValueAtTime(freq * 1.32, startTime);
+  osc.frequency.exponentialRampToValueAtTime(freq, startTime + 0.07);
+
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  osc.connect(gain);
+  gain.connect(bus.dry);
+  gain.connect(bus.reverb);
+  osc.start(startTime);
+  osc.stop(startTime + duration + 0.04);
+};
+
+// 華やかなシンバルクラッシュ音
+const triggerCymbalCrash = (ctx, bus, startTime, duration = 1.4, volume = 0.22) => {
+  const noiseSrc = ctx.createBufferSource();
+  noiseSrc.buffer = getNoiseBuffer(ctx);
+
+  const highpass = ctx.createBiquadFilter();
+  highpass.type = 'highpass';
+  highpass.frequency.setValueAtTime(5200, startTime);
+
+  const shimmerFilter = ctx.createBiquadFilter();
+  shimmerFilter.type = 'peaking';
+  shimmerFilter.frequency.setValueAtTime(8500, startTime);
+  shimmerFilter.gain.setValueAtTime(5, startTime);
+
+  const gain = ctx.createGain();
+  gain.gain.setValueAtTime(0.0001, startTime);
+  gain.gain.linearRampToValueAtTime(volume, startTime + 0.012);
+  gain.gain.exponentialRampToValueAtTime(0.0001, startTime + duration);
+
+  noiseSrc.connect(highpass);
+  highpass.connect(shimmerFilter);
+  shimmerFilter.connect(gain);
+  gain.connect(bus.dry);
+  gain.connect(bus.reverb);
+
+  noiseSrc.start(startTime);
+  noiseSrc.stop(startTime + duration + 0.05);
+};
+
 const playSoundEffect = (type, enabled = true) => {
   if (!enabled) return;
   try {
     const ctx = getSharedAudioContext();
     if (!ctx) return;
+    const bus = getMasterAudioBus(ctx);
+    const now = ctx.currentTime;
 
     if (type === 'drumroll') {
-      const steps = 28;
-      for (let i = 0; i < steps; i++) {
-        const t = i * 0.055;
+      // 1.35秒のリアルなスネアドラムロール＋ティンパニクレッシェンド＋ジャーン！のアクセント
+      const rollDuration = 1.26;
+      const hits = 34;
+      for (let i = 0; i < hits; i++) {
+        const progress = i / hits;
+        const t = now + progress * rollDuration;
+        const vel = 0.05 + Math.pow(progress, 1.7) * 0.26;
+        triggerSnareHit(ctx, bus, t, vel);
+        if (i % 6 === 0) {
+          triggerTimpaniHit(ctx, bus, 87.31 + progress * 22, t, 0.22, 0.14 + progress * 0.16);
+        }
+      }
+      // 発表直前のオーケストラヒット＆シンバル
+      const hitT = now + 1.28;
+      triggerCymbalCrash(ctx, bus, hitT, 1.1, 0.2);
+      triggerTimpaniHit(ctx, bus, 130.81, hitT, 0.55, 0.36);
+      [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq) => {
+        triggerBrassVoice(ctx, bus, freq, hitT, 0.45, 0.11);
+      });
+    } else if (type === 'correct') {
+      // クイズ番組の特上「ピンポーン！！」＋祝福ブラス＆キラキラチャイム
+      [
+        { f: 1046.5, t: 0, d: 0.22 },
+        { f: 1318.51, t: 0.14, d: 0.48 },
+        { f: 1046.5, t: 0.28, d: 0.22 },
+        { f: 1567.98, t: 0.42, d: 0.7 },
+      ].forEach((n) => {
+        triggerBellNote(ctx, bus, n.f, now + n.t, n.d, 0.22);
+      });
+
+      // 華やかな金管コード＆上昇アルペジオ
+      const chordT = now + 0.16;
+      [261.63, 329.63, 392.0, 523.25].forEach((f) => {
+        triggerBrassVoice(ctx, bus, f, chordT, 0.55, 0.1);
+      });
+      const sparkleNotes = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
+      sparkleNotes.forEach((f, idx) => {
+        triggerBellNote(ctx, bus, f, now + 0.25 + idx * 0.045, 0.55, 0.13);
+      });
+      triggerCymbalCrash(ctx, bus, now + 0.42, 0.9, 0.14);
+    } else if (type === 'wrong') {
+      // バラエティ番組風の重厚な「ブッブー！！（トロンボーン下降和音）」
+      const wahHits = [
+        { freqs: [185.0, 233.08, 311.13], t: 0, d: 0.19, slide: 0.96 },
+        { freqs: [164.81, 207.65, 277.18], t: 0.21, d: 0.48, slide: 0.86 },
+      ];
+      wahHits.forEach((hit) => {
+        hit.freqs.forEach((f) => {
+          const osc = ctx.createOscillator();
+          const filter = ctx.createBiquadFilter();
+          const gain = ctx.createGain();
+          osc.type = 'sawtooth';
+          osc.frequency.setValueAtTime(f, now + hit.t);
+          osc.frequency.linearRampToValueAtTime(f * hit.slide, now + hit.t + hit.d);
+
+          filter.type = 'lowpass';
+          filter.frequency.setValueAtTime(1600, now + hit.t);
+          filter.frequency.exponentialRampToValueAtTime(480, now + hit.t + hit.d);
+
+          gain.gain.setValueAtTime(0.14, now + hit.t);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + hit.t + hit.d + 0.04);
+
+          osc.connect(filter);
+          filter.connect(gain);
+          gain.connect(bus.dry);
+          osc.start(now + hit.t);
+          osc.stop(now + hit.t + hit.d + 0.05);
+        });
+      });
+      triggerTimpaniHit(ctx, bus, 73.42, now + 0.21, 0.45, 0.25);
+    } else if (type === 'suspense') {
+      // 最終結果発表の2.65秒溜め演出（0〜1.1s: オーケストラ煽りヒット → 1.1〜2.62s: 怒涛のティンパニ＆スネアロール＋上昇ストリングス）
+      const introHits = [
+        { t: 0.0, freqs: [130.81, 261.63, 392.0], timp: 98.0 },
+        { t: 0.34, freqs: [138.59, 277.18, 415.3], timp: 103.83 },
+        { t: 0.68, freqs: [146.83, 293.66, 440.0], timp: 110.0 },
+      ];
+      introHits.forEach((h) => {
+        triggerTimpaniHit(ctx, bus, h.timp, now + h.t, 0.35, 0.32);
+        h.freqs.forEach((f) => triggerBrassVoice(ctx, bus, f, now + h.t, 0.26, 0.11));
+      });
+
+      // 1.1秒目からクライマックス(2.62秒)に向けた特大ドラムロール＆ライザー
+      const rollStart = 1.08;
+      const rollLen = 1.52;
+      const rollSteps = 44;
+      for (let i = 0; i < rollSteps; i++) {
+        const p = i / rollSteps;
+        const t = now + rollStart + p * rollLen;
+        triggerSnareHit(ctx, bus, t, 0.06 + Math.pow(p, 1.5) * 0.28);
+        if (i % 4 === 0) {
+          triggerTimpaniHit(ctx, bus, 98.0 + p * 32, t, 0.22, 0.16 + p * 0.22);
+        }
+      }
+
+      // 緊張感を高めるオーケストラ・ライザー（ピッチ上昇スイープ）
+      [196.0, 293.66, 392.0].forEach((baseF) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(baseF, now + rollStart);
+        osc.frequency.exponentialRampToValueAtTime(baseF * 1.5, now + rollStart + rollLen);
+        gain.gain.setValueAtTime(0.0001, now + rollStart);
+        gain.gain.exponentialRampToValueAtTime(0.09, now + rollStart + rollLen - 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + rollStart + rollLen + 0.05);
+        osc.connect(gain);
+        gain.connect(bus.reverb);
+        osc.start(now + rollStart);
+        osc.stop(now + rollStart + rollLen + 0.06);
+      });
+    } else if (type === 'magic') {
+      // 『魔法の舌』専用：神秘のハープ・グリッサンド＆魔法ベルの輝き
+      const harpScale = [
+        293.66, 329.63, 369.99, 415.3, 466.16, 523.25, 587.33, 659.25, 739.99,
+        830.61, 932.33, 1046.5, 1174.66, 1318.51, 1479.98, 1661.22, 1864.66,
+      ];
+      harpScale.forEach((f, idx) => {
+        triggerBellNote(ctx, bus, f, now + idx * 0.052, 0.9, 0.14);
+      });
+      // 幻想的なコーラス風パッド和音
+      [293.66, 440.0, 554.37, 659.25, 880.0].forEach((f) => {
+        triggerBrassVoice(ctx, bus, f, now + 0.45, 1.5, 0.07);
+      });
+      triggerCymbalCrash(ctx, bus, now + 0.85, 1.3, 0.12);
+    } else if (type === 'fanfare') {
+      // 優勝＆最終ランキング発表：フルオーケストラ・ロイヤル・ブラスファンファーレ！！
+      triggerCymbalCrash(ctx, bus, now, 1.5, 0.24);
+      triggerTimpaniHit(ctx, bus, 130.81, now, 0.6, 0.38);
+
+      const fanfareScore = [
+        // 華麗な3連符ピックアップ → 堂々たる王宮トランペット進行
+        { t: 0.0, d: 0.15, freqs: [130.81, 261.63, 392.0, 523.25] },
+        { t: 0.16, d: 0.15, freqs: [261.63, 392.0, 659.25] },
+        { t: 0.32, d: 0.15, freqs: [329.63, 523.25, 783.99] },
+        { t: 0.48, d: 0.42, freqs: [130.81, 261.63, 523.25, 659.25, 1046.5], timp: 130.81 },
+        { t: 0.93, d: 0.22, freqs: [174.61, 349.23, 523.25, 698.46, 880.0], timp: 174.61 },
+        { t: 1.17, d: 0.22, freqs: [196.0, 392.0, 587.33, 783.99, 987.77], timp: 98.0 },
+        {
+          t: 1.42,
+          d: 1.45,
+          freqs: [130.81, 261.63, 329.63, 392.0, 523.25, 659.25, 783.99, 1046.5],
+          timp: 130.81,
+          crash: true,
+        },
+      ];
+
+      fanfareScore.forEach((step) => {
+        step.freqs.forEach((f) => {
+          triggerBrassVoice(ctx, bus, f, now + step.t, step.d, 0.11);
+        });
+        if (step.timp) {
+          triggerTimpaniHit(ctx, bus, step.timp, now + step.t, 0.55, 0.34);
+        }
+        if (step.crash) {
+          triggerCymbalCrash(ctx, bus, now + step.t, 1.8, 0.25);
+        }
+      });
+
+      // フィナーレ和音の上に降り注ぐ祝福のベル・アルペジオ
+      const victoryBells = [523.25, 659.25, 783.99, 1046.5, 1318.51, 1567.98, 2093.0];
+      victoryBells.forEach((f, idx) => {
+        triggerBellNote(ctx, bus, f, now + 1.45 + idx * 0.06, 1.1, 0.15);
+      });
+    } else if (type === 'error') {
+      // 重複・未入力エラー時の分かりやすいアラートトーン
+      [330, 261.63].forEach((f, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
         osc.type = 'triangle';
-        const progress = i / steps;
-        osc.frequency.setValueAtTime(
-          85 + progress * 90 + (i % 2) * 20,
-          ctx.currentTime + t
-        );
-        gain.gain.setValueAtTime(0.08 + progress * 0.28, ctx.currentTime + t);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + t + 0.05
-        );
+        osc.frequency.setValueAtTime(f, now + idx * 0.11);
+        gain.gain.setValueAtTime(0.22, now + idx * 0.11);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.11 + 0.12);
         osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + t);
-        osc.stop(ctx.currentTime + t + 0.055);
-      }
-      const hitTime = steps * 0.055;
-      [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + hitTime);
-        gain.gain.setValueAtTime(0.16, ctx.currentTime + hitTime);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + hitTime + 0.85
-        );
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + hitTime);
-        osc.stop(ctx.currentTime + hitTime + 0.9);
-      });
-    } else if (type === 'correct') {
-      const notes = [
-        { f: 659.25, t: 0, d: 0.14 },
-        { f: 523.25, t: 0.14, d: 0.18 },
-        { f: 783.99, t: 0.32, d: 0.14 },
-        { f: 1046.5, t: 0.46, d: 0.45 },
-      ];
-      notes.forEach((n) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(n.f, ctx.currentTime + n.t);
-        gain.gain.setValueAtTime(0.28, ctx.currentTime + n.t);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + n.t + n.d
-        );
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + n.t);
-        osc.stop(ctx.currentTime + n.t + n.d + 0.05);
-      });
-    } else if (type === 'wrong') {
-      [155, 130].forEach((freq, idx) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(freq, ctx.currentTime + idx * 0.2);
-        osc.frequency.linearRampToValueAtTime(
-          freq - 20,
-          ctx.currentTime + idx * 0.2 + 0.18
-        );
-        gain.gain.setValueAtTime(0.2, ctx.currentTime + idx * 0.2);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + idx * 0.2 + 0.22
-        );
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + idx * 0.2);
-        osc.stop(ctx.currentTime + idx * 0.2 + 0.24);
-      });
-    } else if (type === 'suspense') {
-      const steps = 42;
-      for (let i = 0; i < steps; i++) {
-        const t = i * 0.055;
-        const progress = i / steps;
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = i % 3 === 0 ? 'sawtooth' : 'triangle';
-        osc.frequency.setValueAtTime(
-          70 + progress * 140 + (i % 2) * 18,
-          ctx.currentTime + t
-        );
-        gain.gain.setValueAtTime(0.06 + progress * 0.28, ctx.currentTime + t);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + t + 0.05
-        );
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + t);
-        osc.stop(ctx.currentTime + t + 0.055);
-      }
-    } else if (type === 'magic') {
-      const magicNotes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
-      magicNotes.forEach((f, i) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sine';
-        osc.frequency.setValueAtTime(f, ctx.currentTime + i * 0.09);
-        gain.gain.setValueAtTime(0.22, ctx.currentTime + i * 0.09);
-        gain.gain.exponentialRampToValueAtTime(
-          0.001,
-          ctx.currentTime + i * 0.09 + 0.55
-        );
-        osc.connect(gain);
-        gain.connect(ctx.destination);
-        osc.start(ctx.currentTime + i * 0.09);
-        osc.stop(ctx.currentTime + i * 0.09 + 0.6);
-      });
-    } else if (type === 'fanfare') {
-      const melody = [
-        { freqs: [261.63, 523.25], t: 0, d: 0.16 },
-        { freqs: [329.63, 659.25], t: 0.17, d: 0.16 },
-        { freqs: [392.0, 783.99], t: 0.34, d: 0.16 },
-        { freqs: [523.25, 1046.5], t: 0.52, d: 0.36 },
-        { freqs: [392.0, 783.99], t: 0.9, d: 0.18 },
-        { freqs: [523.25, 659.25, 783.99, 1046.5], t: 1.1, d: 1.2 },
-      ];
-      melody.forEach((chord) => {
-        chord.freqs.forEach((f) => {
-          const osc = ctx.createOscillator();
-          const gain = ctx.createGain();
-          osc.type = 'sawtooth';
-          osc.frequency.setValueAtTime(f, ctx.currentTime + chord.t);
-          gain.gain.setValueAtTime(0.14, ctx.currentTime + chord.t);
-          gain.gain.exponentialRampToValueAtTime(
-            0.001,
-            ctx.currentTime + chord.t + chord.d
-          );
-          osc.connect(gain);
-          gain.connect(ctx.destination);
-          osc.start(ctx.currentTime + chord.t);
-          osc.stop(ctx.currentTime + chord.t + chord.d + 0.05);
-        });
+        gain.connect(bus.dry);
+        osc.start(now + idx * 0.11);
+        osc.stop(now + idx * 0.11 + 0.13);
       });
     }
   } catch (err) {
@@ -1313,6 +1557,36 @@ export default function App() {
   });
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [isEditingSubmitted, setIsEditingSubmitted] = useState(false);
+  const [playerSubmitError, setPlayerSubmitError] = useState('');
+
+  // 回答者の重複選択チェック（同じビールを複数カップで選んでいないか）
+  const playerDuplicateInfo = useMemo(() => {
+    const beerToCups = {};
+    CUP_LABELS.forEach((cup) => {
+      const beer = playerChoices[cup];
+      if (beer) {
+        if (!beerToCups[beer]) {
+          beerToCups[beer] = [];
+        }
+        beerToCups[beer].push(cup);
+      }
+    });
+
+    const duplicateGroups = Object.entries(beerToCups)
+      .filter(([, cups]) => cups.length > 1)
+      .map(([beer, cups]) => ({ beer, cups }));
+
+    const duplicateCupSet = new Set();
+    duplicateGroups.forEach(({ cups }) => {
+      cups.forEach((c) => duplicateCupSet.add(c));
+    });
+
+    return {
+      hasDuplicates: duplicateGroups.length > 0,
+      duplicateGroups,
+      duplicateCupSet,
+    };
+  }, [playerChoices]);
 
   const prevRevealedCountRef = useRef(0);
   const prevRevealedMapRef = useRef({});
@@ -2307,6 +2581,7 @@ export default function App() {
       });
       setNicknameInput('');
       setPlayerChoices({ A: '', B: '', C: '', D: '', E: '' });
+      setPlayerSubmitError('');
       setIsEditingSubmitted(false);
       showToast(
         `${trimmed}さん、ようこそ！5杯のビールを予想しましょう🍺`,
@@ -2325,15 +2600,31 @@ export default function App() {
       setIsEditingSubmitted(false);
       return;
     }
+
     const unanswered = CUP_LABELS.filter((c) => !playerChoices[c]);
     if (unanswered.length > 0) {
+      const msg = `カップ ${unanswered.join('・')} のビールがまだ選ばれていません！`;
+      setPlayerSubmitError(msg);
+      playSoundEffect('error', soundEnabledRef.current);
+      showToast(msg, 'error');
+      return;
+    }
+
+    if (playerDuplicateInfo.hasDuplicates) {
+      const dupText = playerDuplicateInfo.duplicateGroups
+        .map((g) => `「${g.beer}」（カップ${g.cups.join('・')}）`)
+        .join('、');
+      const msg = `回答がかぶっています！${dupText} が重複しています。カップA〜Eにはそれぞれ異なる5種類のビールを選んでください。`;
+      setPlayerSubmitError(msg);
+      playSoundEffect('error', soundEnabledRef.current);
       showToast(
-        `カップ ${unanswered.join('・')} のビールを選んでください`,
+        '同じビールが複数のカップで選ばれています！重複を直してください',
         'error'
       );
       return;
     }
 
+    setPlayerSubmitError('');
     setIsSubmittingAnswer(true);
     try {
       const pRef = doc(
@@ -2378,6 +2669,7 @@ export default function App() {
     setActiveActorId(simId);
     setNicknameInput('');
     setPlayerChoices({ A: '', B: '', C: '', D: '', E: '' });
+    setPlayerSubmitError('');
     setIsEditingSubmitted(false);
     setViewMode('player');
     setShowSimBar(true);
@@ -4188,28 +4480,54 @@ export default function App() {
                 <div className="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-xs text-amber-950 font-bold leading-relaxed">
                   💡 候補は <strong>6種類のビール</strong> ですが、カップ A〜E
                   に注がれているのは{' '}
-                  <strong className="text-rose-700 underline">5種類だけ</strong>{' '}
-                  です！
+                  <strong className="text-rose-700 underline">
+                    すべて異なる5種類だけ
+                  </strong>{' '}
+                  です！（同じビールを2つのカップで選ぶことはできません）
                 </div>
 
                 <div className="space-y-4">
                   {CUP_LABELS.map((cup) => {
                     const currentChoice = playerChoices[cup];
+                    const isCupDuplicated =
+                      playerDuplicateInfo.duplicateCupSet.has(cup);
+                    const duplicatedOtherCups = currentChoice
+                      ? CUP_LABELS.filter(
+                          (other) =>
+                            other !== cup &&
+                            playerChoices[other] === currentChoice
+                        )
+                      : [];
+
                     return (
                       <div
                         key={cup}
-                        className="bg-white rounded-2xl p-4 border-2 border-amber-200 shadow-sm space-y-3"
+                        className={`rounded-2xl p-4 border-2 shadow-sm space-y-3 transition ${
+                          isCupDuplicated
+                            ? 'bg-rose-50/90 border-rose-400 ring-2 ring-rose-300/60'
+                            : 'bg-white border-amber-200'
+                        }`}
                       >
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2.5">
-                            <span className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-400 to-amber-600 text-white font-black text-lg flex items-center justify-center shadow">
+                            <span
+                              className={`w-9 h-9 rounded-xl text-white font-black text-lg flex items-center justify-center shadow ${
+                                isCupDuplicated
+                                  ? 'bg-gradient-to-br from-rose-500 to-red-600'
+                                  : 'bg-gradient-to-br from-amber-400 to-amber-600'
+                              }`}
+                            >
                               {cup}
                             </span>
                             <span className="font-black text-base">
                               カップ {cup} はどれ？
                             </span>
                           </div>
-                          {currentChoice ? (
+                          {isCupDuplicated ? (
+                            <span className="text-xs font-black text-white bg-rose-600 px-2.5 py-1 rounded-full shadow-sm">
+                              ⚠️ カップ{duplicatedOtherCups.join('・')}と重複！
+                            </span>
+                          ) : currentChoice ? (
                             <span className="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
                               選択済み
                             </span>
@@ -4223,32 +4541,41 @@ export default function App() {
                         <div className="grid grid-cols-1 gap-2">
                           {(roomData.beers || []).map((beerName) => {
                             const isSelected = currentChoice === beerName;
-                            const usedInOtherCup = CUP_LABELS.find(
+                            const otherCupsUsingThis = CUP_LABELS.filter(
                               (other) =>
                                 other !== cup &&
                                 playerChoices[other] === beerName
                             );
+                            const isConflictSelected =
+                              isSelected && otherCupsUsingThis.length > 0;
 
                             return (
                               <button
                                 key={beerName}
                                 type="button"
-                                onClick={() =>
+                                onClick={() => {
+                                  setPlayerSubmitError('');
                                   setPlayerChoices((prev) => ({
                                     ...prev,
                                     [cup]: beerName,
-                                  }))
-                                }
+                                  }));
+                                }}
                                 className={`w-full text-left px-3.5 py-2.5 rounded-xl border-2 font-bold text-sm transition flex items-center justify-between gap-2 ${
-                                  isSelected
+                                  isConflictSelected
+                                    ? 'bg-rose-600 border-rose-700 text-white shadow-md'
+                                    : isSelected
                                     ? 'bg-amber-500 border-amber-600 text-amber-950 shadow-md'
+                                    : otherCupsUsingThis.length > 0
+                                    ? 'bg-stone-100/80 border-stone-200 text-stone-500 hover:bg-amber-100/60'
                                     : 'bg-amber-50/50 border-amber-200/80 text-amber-950 hover:bg-amber-100'
                                 }`}
                               >
                                 <span className="flex items-center gap-2">
                                   <span
                                     className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                      isSelected
+                                      isConflictSelected
+                                        ? 'border-white bg-white text-rose-600'
+                                        : isSelected
                                         ? 'border-amber-950 bg-amber-950 text-amber-300'
                                         : 'border-amber-400 bg-white'
                                     }`}
@@ -4258,9 +4585,17 @@ export default function App() {
                                   <span>{beerName}</span>
                                 </span>
 
-                                {usedInOtherCup && !isSelected && (
-                                  <span className="text-[10px] font-extrabold text-amber-700 bg-amber-200/80 px-2 py-0.5 rounded-full shrink-0">
-                                    {usedInOtherCup}で選択中
+                                {otherCupsUsingThis.length > 0 && (
+                                  <span
+                                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                                      isConflictSelected
+                                        ? 'bg-white text-rose-700'
+                                        : 'text-amber-800 bg-amber-200/80'
+                                    }`}
+                                  >
+                                    {isConflictSelected
+                                      ? `⚠️ ${otherCupsUsingThis.join('・')}と重複`
+                                      : `${otherCupsUsingThis.join('・')}で選択中`}
                                   </span>
                                 )}
                               </button>
@@ -4272,14 +4607,46 @@ export default function App() {
                   })}
                 </div>
 
+                {(playerDuplicateInfo.hasDuplicates || playerSubmitError) && (
+                  <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-xs sm:text-sm font-black flex items-start gap-2.5 shadow-md">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      {playerDuplicateInfo.hasDuplicates ? (
+                        <>
+                          <div>
+                            ⚠️ 同じビールが複数のカップで選ばれているため提出できません！
+                          </div>
+                          <div className="text-xs font-bold text-rose-800">
+                            重複中：
+                            {playerDuplicateInfo.duplicateGroups
+                              .map(
+                                (g) =>
+                                  `「${g.beer}」（カップ${g.cups.join('・')}）`
+                              )
+                              .join('、')}
+                          </div>
+                        </>
+                      ) : (
+                        <div>{playerSubmitError}</div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
                 <div className="space-y-2.5">
                   <button
                     disabled={isSubmittingAnswer}
                     onClick={handleSubmitPlayerAnswers}
-                    className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 disabled:opacity-40 text-amber-950 font-black text-lg shadow-xl transition"
+                    className={`w-full py-4 px-6 rounded-2xl disabled:opacity-40 font-black text-lg shadow-xl transition ${
+                      playerDuplicateInfo.hasDuplicates
+                        ? 'bg-rose-200 hover:bg-rose-300 text-rose-900 border-2 border-rose-400'
+                        : 'bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950'
+                    }`}
                   >
                     {isSubmittingAnswer
                       ? '送信中...'
+                      : playerDuplicateInfo.hasDuplicates
+                      ? '⚠️ 重複している回答を直してください'
                       : currentParticipant.submitted
                       ? '修正した回答で再提出する！'
                       : 'この予想で回答を提出する！'}
@@ -4472,6 +4839,7 @@ export default function App() {
                                 D: currentParticipant.answers?.D || '',
                                 E: currentParticipant.answers?.E || '',
                               });
+                              setPlayerSubmitError('');
                               setIsEditingSubmitted(true);
                             }}
                             className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs flex items-center gap-1 shadow transition"
