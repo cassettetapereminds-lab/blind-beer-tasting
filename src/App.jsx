@@ -382,6 +382,7 @@ const appId =
 let sharedAudioCtx = null;
 let sharedNoiseBuffer = null;
 let sharedMasterBus = null;
+let sharedDrumrollBuffers = new Map();
 
 const getSharedAudioContext = () => {
   const AudioContextClass = window.AudioContext || window.webkitAudioContext;
@@ -390,6 +391,7 @@ const getSharedAudioContext = () => {
     sharedAudioCtx = new AudioContextClass();
     sharedNoiseBuffer = null;
     sharedMasterBus = null;
+    sharedDrumrollBuffers = new Map();
   }
   if (sharedAudioCtx.state === 'suspended') {
     sharedAudioCtx.resume().catch(() => {});
@@ -592,6 +594,222 @@ const triggerCymbalCrash = (ctx, bus, startTime, duration = 1.4, volume = 0.22) 
   noiseSrc.stop(startTime + duration + 0.05);
 };
 
+// 生ドラムのプレスロール（ドルルルルル…）＋クラッシュシンバル（ジャン！）を高精細ステレオ波形として合成・キャッシュ
+const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
+  const cacheKey = `${ctx.sampleRate}_${rollDuration.toFixed(2)}`;
+  if (sharedDrumrollBuffers.has(cacheKey)) {
+    return sharedDrumrollBuffers.get(cacheKey);
+  }
+
+  const sr = ctx.sampleRate;
+  const tailSec = 1.38;
+  const totalSamples = Math.ceil((rollDuration + tailSec) * sr);
+  const buffer = ctx.createBuffer(2, totalSamples, sr);
+  const outL = buffer.getChannelData(0);
+  const outR = buffer.getChannelData(1);
+
+  // 再現性の高い擬似乱数（左右スティックやシンバルのステレオ広がり生成用）
+  let rngState = 2463534242;
+  const nextRand = () => {
+    rngState ^= rngState << 13;
+    rngState ^= rngState >>> 17;
+    rngState ^= rngState << 5;
+    return ((rngState >>> 0) / 4294967296) * 2 - 1;
+  };
+
+  // スネア単発波形プロトタイプ生成（メイン打撃用 / プレスバウンス用）
+  const buildSnarePrototype = (overtoneHz, isBuzzBounce) => {
+    const dur = isBuzzBounce ? 0.075 : 0.135;
+    const len = Math.floor(sr * dur);
+    const proto = new Float32Array(len);
+
+    const svfF = 2 * Math.sin((Math.PI * Math.min(3400, sr * 0.28)) / sr);
+    const svfQ = 0.72;
+    let low = 0;
+    let band = 0;
+    let headPhase = 0;
+
+    const headDecay = isBuzzBounce ? 0.015 : 0.028;
+    const overtoneDecay = isBuzzBounce ? 0.011 : 0.019;
+    const wireDecay = isBuzzBounce ? 0.031 : 0.048;
+    const headAmp = isBuzzBounce ? 0.26 : 0.48;
+
+    for (let i = 0; i < len; i++) {
+      const t = i / sr;
+      const white = nextRand();
+      low += svfF * band;
+      const high = white - low - svfQ * band;
+      band += svfF * high;
+
+      // スナッピー（響き線）のザラッとした高域成分
+      const wireNoise = band * 0.65 + high * 0.52;
+      const wireEnv = (1 - Math.exp(-t / 0.0011)) * Math.exp(-t / wireDecay);
+
+      // 打面の胴鳴り（アタック直後のわずかなピッチ下降を含む）
+      const instHeadFreq = 188 + 56 * Math.exp(-t / 0.0055);
+      headPhase += (2 * Math.PI * instHeadFreq) / sr;
+      const headBody = Math.sin(headPhase) * Math.exp(-t / headDecay) * headAmp;
+      const headOvertone =
+        Math.sin(2 * Math.PI * overtoneHz * t) *
+        Math.exp(-t / overtoneDecay) *
+        (isBuzzBounce ? 0.14 : 0.22);
+
+      // スティックが皮を叩くアタックトランジェント
+      const stickClick =
+        (Math.sin(2 * Math.PI * 2850 * t) * Math.exp(-t / 0.0013) * 0.34 +
+          Math.sin(2 * Math.PI * 1280 * t) * Math.exp(-t / 0.0024) * 0.24) *
+        (isBuzzBounce ? 0.78 : 1.0);
+
+      proto[i] = headBody + headOvertone + stickClick + wireNoise * wireEnv * 0.74;
+    }
+    return proto;
+  };
+
+  const fullSnareL = buildSnarePrototype(342, false);
+  const fullSnareR = buildSnarePrototype(354, false);
+  const buzzSnareL = buildSnarePrototype(346, true);
+  const buzzSnareR = buildSnarePrototype(358, true);
+
+  const mixPrototype = (proto, startSec, gain, panL, panR) => {
+    const startIdx = Math.max(0, Math.floor(startSec * sr));
+    const endIdx = Math.min(totalSamples, startIdx + proto.length);
+    const gL = gain * panL;
+    const gR = gain * panR;
+    for (let i = startIdx; i < endIdx; i++) {
+      const v = proto[i - startIdx];
+      outL[i] += v * gL;
+      outR[i] += v * gR;
+    }
+  };
+
+  // 1. 緻密なスネア・プレスロール（「ドルルルルルルル……」）
+  const rollStopSec = Math.max(0.2, rollDuration - 0.038);
+  let tCursor = 0.0;
+  let strokeCount = 0;
+
+  while (tCursor < rollStopSec) {
+    const progress = tCursor / rollStopSec;
+    const isRight = strokeCount % 2 === 1;
+    const panL = isRight ? 0.82 : 1.0;
+    const panR = isRight ? 1.0 : 0.82;
+
+    // 最初から勢いよく鳴り、終盤に向けて自然にクレッシェンド
+    const baseGain = 0.58 + 0.42 * Math.pow(progress, 1.5);
+    const humanVel = 0.94 + 0.06 * ((nextRand() + 1) * 0.5);
+
+    // メインストローク
+    mixPrototype(
+      isRight ? fullSnareR : fullSnareL,
+      tCursor,
+      baseGain * humanVel,
+      panL,
+      panR
+    );
+
+    // スティックが打面で細かく弾むプレスロールのバウンス（3連バウンス）
+    const buzzProto = isRight ? buzzSnareR : buzzSnareL;
+    const bounces = [
+      { dt: 0.012, g: 0.64 },
+      { dt: 0.0225, g: 0.42 },
+      { dt: 0.0315, g: 0.25 },
+    ];
+    bounces.forEach((b) => {
+      if (tCursor + b.dt < rollStopSec + 0.012) {
+        mixPrototype(buzzProto, tCursor + b.dt, baseGain * b.g, panL, panR);
+      }
+    });
+
+    const interval = 0.053 - 0.007 * progress + nextRand() * 0.0018;
+    tCursor += Math.max(0.041, interval);
+    strokeCount++;
+  }
+
+  // 2. 締めのフラム＋リムショットスネア＋バスドラム＋鮮やかなクラッシュシンバル（「ジャン！！／シャーン！！」）
+  const hitSec = rollDuration;
+  // 直前のフラム装飾音（タ・ダン！）
+  mixPrototype(fullSnareL, Math.max(0, hitSec - 0.022), 0.62, 1.0, 0.8);
+  // メインのリムショット強打
+  mixPrototype(fullSnareR, hitSec, 1.32, 0.9, 1.0);
+
+  const hitIdx = Math.floor(hitSec * sr);
+  const crashSamples = Math.min(totalSamples - hitIdx, Math.floor(tailSec * sr));
+
+  // シンバルの非調和金属モード周波数群（ブロンズシンバル特有の倍音構成）
+  const cymbalModes = [337, 461, 619, 829, 1103, 1487, 1993, 2677, 3581, 4789, 6323];
+  const cymF = 2 * Math.sin((Math.PI * Math.min(4800, sr * 0.34)) / sr);
+  let cLowL = 0;
+  let cBandL = 0;
+  let cLowR = 0;
+  let cBandR = 0;
+  let kickPhase = 0;
+
+  for (let i = 0; i < crashSamples; i++) {
+    const t = i / sr;
+    const idx = hitIdx + i;
+
+    // バスドラム（重心の低いアコースティックキック） + リムショットの木の鳴り
+    let punch = 0;
+    if (t < 0.24) {
+      const kickFreq = 51 + 92 * Math.exp(-t / 0.018);
+      kickPhase += (2 * Math.PI * kickFreq) / sr;
+      const kickBody = Math.sin(kickPhase) * Math.exp(-t / 0.085) * 0.68;
+      const rimCrack =
+        (Math.sin(2 * Math.PI * 940 * t) * Math.exp(-t / 0.008) * 0.26 +
+          Math.sin(2 * Math.PI * 2180 * t) * Math.exp(-t / 0.0045) * 0.22);
+      punch = kickBody + rimCrack;
+    }
+
+    // クラッシュシンバル（金属倍音シマー ＋ ステレオ高域シズル）
+    let modalSum = 0;
+    if (t < 1.15) {
+      const fm = Math.sin(2 * Math.PI * 43 * t) * 1.8 * Math.exp(-t / 0.25);
+      for (let m = 0; m < cymbalModes.length; m++) {
+        modalSum += Math.sin(2 * Math.PI * cymbalModes[m] * t + fm * (m + 1) * 0.25);
+      }
+      modalSum *= 0.026 * Math.exp(-t / 0.36);
+    }
+
+    const nL = nextRand();
+    cLowL += cymF * cBandL;
+    const cHighL = nL - cLowL - 0.55 * cBandL;
+    cBandL += cymF * cHighL;
+
+    const nR = nextRand();
+    cLowR += cymF * cBandR;
+    const cHighR = nR - cLowR - 0.55 * cBandR;
+    cBandR += cymF * cHighR;
+
+    const attackEnv = 1 - Math.exp(-t / 0.003);
+    const decayEnv = 0.44 * Math.exp(-t / 0.14) + 0.56 * Math.exp(-t / 0.48);
+    const endFade =
+      t > tailSec - 0.18 ? Math.max(0, (tailSec - t) / 0.18) : 1.0;
+    const cymEnv = attackEnv * decayEnv * endFade;
+
+    const sizzleL = (cHighL * 0.72 + cBandL * 0.36) * cymEnv * 0.56;
+    const sizzleR = (cHighR * 0.72 + cBandR * 0.36) * cymEnv * 0.56;
+
+    outL[idx] += punch + modalSum * endFade + sizzleL;
+    outR[idx] += punch + modalSum * endFade + sizzleR;
+  }
+
+  // ピーク正規化＆自然なスタジオコンプレッション（音割れ防止・音圧調整）
+  let peak = 0.001;
+  for (let i = 0; i < totalSamples; i++) {
+    const aL = Math.abs(outL[i]);
+    const aR = Math.abs(outR[i]);
+    if (aL > peak) peak = aL;
+    if (aR > peak) peak = aR;
+  }
+  const norm = 1.12 / peak;
+  for (let i = 0; i < totalSamples; i++) {
+    outL[i] = Math.tanh(outL[i] * norm) * 0.86;
+    outR[i] = Math.tanh(outR[i] * norm) * 0.86;
+  }
+
+  sharedDrumrollBuffers.set(cacheKey, buffer);
+  return buffer;
+};
+
 const playSoundEffect = (type, enabled = true) => {
   if (!enabled) return;
   try {
@@ -600,24 +818,24 @@ const playSoundEffect = (type, enabled = true) => {
     const bus = getMasterAudioBus(ctx);
     const now = ctx.currentTime;
 
-    if (type === 'drumroll') {
-      const rollDuration = 1.26;
-      const hits = 34;
-      for (let i = 0; i < hits; i++) {
-        const progress = i / hits;
-        const t = now + progress * rollDuration;
-        const vel = 0.05 + Math.pow(progress, 1.7) * 0.26;
-        triggerSnareHit(ctx, bus, t, vel);
-        if (i % 6 === 0) {
-          triggerTimpaniHit(ctx, bus, 87.31 + progress * 22, t, 0.22, 0.14 + progress * 0.16);
-        }
-      }
-      const hitT = now + 1.28;
-      triggerCymbalCrash(ctx, bus, hitT, 1.1, 0.2);
-      triggerTimpaniHit(ctx, bus, 130.81, hitT, 0.55, 0.36);
-      [261.63, 329.63, 392.0, 523.25, 659.25].forEach((freq) => {
-        triggerBrassVoice(ctx, bus, freq, hitT, 0.45, 0.11);
-      });
+    if (type === 'drumroll' || type === 'drumroll_finale') {
+      const rollDuration = type === 'drumroll_finale' ? 1.62 : 1.24;
+      const rollBuf = getRealisticDrumrollBuffer(ctx, rollDuration);
+      const src = ctx.createBufferSource();
+      src.buffer = rollBuf;
+
+      const dryGain = ctx.createGain();
+      dryGain.gain.setValueAtTime(0.95, now);
+
+      const reverbSend = ctx.createGain();
+      reverbSend.gain.setValueAtTime(0.16, now);
+
+      src.connect(dryGain);
+      dryGain.connect(bus.dry);
+      src.connect(reverbSend);
+      reverbSend.connect(bus.reverb);
+
+      src.start(now);
     } else if (type === 'correct') {
       [
         { f: 1046.5, t: 0, d: 0.22 },
@@ -675,33 +893,6 @@ const playSoundEffect = (type, enabled = true) => {
       introHits.forEach((h) => {
         triggerTimpaniHit(ctx, bus, h.timp, now + h.t, 0.35, 0.32);
         h.freqs.forEach((f) => triggerBrassVoice(ctx, bus, f, now + h.t, 0.26, 0.11));
-      });
-
-      const rollStart = 1.08;
-      const rollLen = 1.52;
-      const rollSteps = 44;
-      for (let i = 0; i < rollSteps; i++) {
-        const p = i / rollSteps;
-        const t = now + rollStart + p * rollLen;
-        triggerSnareHit(ctx, bus, t, 0.06 + Math.pow(p, 1.5) * 0.28);
-        if (i % 4 === 0) {
-          triggerTimpaniHit(ctx, bus, 98.0 + p * 32, t, 0.22, 0.16 + p * 0.22);
-        }
-      }
-
-      [196.0, 293.66, 392.0].forEach((baseF) => {
-        const osc = ctx.createOscillator();
-        const gain = ctx.createGain();
-        osc.type = 'sawtooth';
-        osc.frequency.setValueAtTime(baseF, now + rollStart);
-        osc.frequency.exponentialRampToValueAtTime(baseF * 1.5, now + rollStart + rollLen);
-        gain.gain.setValueAtTime(0.0001, now + rollStart);
-        gain.gain.exponentialRampToValueAtTime(0.09, now + rollStart + rollLen - 0.04);
-        gain.gain.exponentialRampToValueAtTime(0.0001, now + rollStart + rollLen + 0.05);
-        osc.connect(gain);
-        gain.connect(bus.reverb);
-        osc.start(now + rollStart);
-        osc.stop(now + rollStart + rollLen + 0.06);
       });
     } else if (type === 'magic') {
       const harpScale = [
@@ -2801,6 +2992,7 @@ export default function App() {
 
     const t1 = setTimeout(() => {
       setFinaleStage('drumroll');
+      playSoundEffect('drumroll_finale', soundEnabledRef.current);
       playSoundEffect('beer_pour_build', soundEnabledRef.current);
     }, 1150);
 
