@@ -51,18 +51,41 @@ import {
 } from 'lucide-react';
 
 // ==========================================
-// 基本定数 & バックスラッシュ不使用の安全な文字列・URLヘルパー
+// 基本定数（5種類の候補から4杯 A〜D を当てる新ルール）
 // ==========================================
-const CUP_LABELS = ['A', 'B', 'C', 'D', 'E'];
+const CUP_LABELS = ['A', 'B', 'C', 'D'];
+const TOTAL_CUPS = CUP_LABELS.length; // 4杯
 
+// デフォルトの5種類
 const DEFAULT_BEERS = [
-  'アサヒ スーパードライ',
-  'キリン 一番搾り',
-  'サントリー ザ・プレミアム・モルツ',
-  'サッポロ 黒ラベル',
-  'ヱビスビール',
-  'よなよなエール',
+  'オリオンビール',
+  '晴れ風',
+  '本麒麟',
+  'エビスビール',
+  '黒ラベル',
 ];
+
+// 予定銘柄6種（ワンタップ入れ替え・6種拡張用プリセット）
+const PLANNED_BEER_PRESETS = [
+  'オリオンビール',
+  '晴れ風',
+  '本麒麟',
+  'エビスビール',
+  '黒ラベル',
+  'アサヒゼロ',
+];
+
+const makeEmptyCupMap = () =>
+  CUP_LABELS.reduce((acc, cup) => {
+    acc[cup] = '';
+    return acc;
+  }, {});
+
+const makeDefaultHostSelections = (beersList = DEFAULT_BEERS) =>
+  CUP_LABELS.reduce((acc, cup, idx) => {
+    acc[cup] = beersList[idx] || beersList[0] || '';
+    return acc;
+  }, {});
 
 const NL = String.fromCharCode(10);
 const CR = String.fromCharCode(13);
@@ -205,7 +228,6 @@ const getAutoDetectedPublicUrl = () => {
   return '';
 };
 
-// Firebase設定テキスト（const firebaseConfig = { ... }）からの安全な値抽出
 const extractConfigField = (text, fieldName) => {
   if (!text || typeof text !== 'string') return '';
   const idx = text.indexOf(fieldName);
@@ -299,7 +321,6 @@ const extractRoomCodeFromLocation = () => {
   return val ? val.toUpperCase() : '';
 };
 
-// 起動時のFirebase設定解決（環境注入 -> URLパラメータ -> localStorage の順）
 const resolveInitialFirebaseConfig = () => {
   if (typeof __firebase_config !== 'undefined' && __firebase_config) {
     try {
@@ -356,7 +377,7 @@ const appId =
     : 'blind-beer-tasting-party';
 
 // ==========================================
-// Web Audio API ゴージャス・サウンドエンジン & 同期イベント管理
+// Web Audio API ゴージャス・サウンドエンジン
 // ==========================================
 let sharedAudioCtx = null;
 let sharedNoiseBuffer = null;
@@ -376,44 +397,6 @@ const getSharedAudioContext = () => {
   return sharedAudioCtx;
 };
 
-// スマホ（iOS Safari / Android Chrome）の自動再生ブロックを初回タップ時に解除する
-const unlockAudioContext = () => {
-  try {
-    const ctx = getSharedAudioContext();
-    if (!ctx) return;
-    if (ctx.state === 'suspended') {
-      ctx.resume().catch(() => {});
-    }
-    const buffer = ctx.createBuffer(1, 1, 22050);
-    const source = ctx.createBufferSource();
-    source.buffer = buffer;
-    source.connect(ctx.destination);
-    source.start(0);
-  } catch (e) {
-    // ignore
-  }
-};
-
-// 発表イベントの再生済みフラグ管理（スリープ復帰・一時切断でも二重再生や不発を防ぐ）
-const hasPlayedRoomEvent = (rCode, eventKey) => {
-  if (!rCode || !eventKey || typeof window === 'undefined') return false;
-  try {
-    return window.sessionStorage.getItem(`beer_ev_${rCode}_${eventKey}`) === '1';
-  } catch (e) {
-    return false;
-  }
-};
-
-const markPlayedRoomEvent = (rCode, eventKey) => {
-  if (!rCode || !eventKey || typeof window === 'undefined') return;
-  try {
-    window.sessionStorage.setItem(`beer_ev_${rCode}_${eventKey}`, '1');
-  } catch (e) {
-    // ignore
-  }
-};
-
-// 音割れを防ぎつつ迫力とホール残響を出すマスターバス
 const getMasterAudioBus = (ctx) => {
   if (sharedMasterBus) return sharedMasterBus;
 
@@ -427,7 +410,6 @@ const getMasterAudioBus = (ctx) => {
   const masterGain = ctx.createGain();
   masterGain.gain.setValueAtTime(0.85, ctx.currentTime);
 
-  // ホールのような広がりを作るエコーセンド
   const delay = ctx.createDelay(1.0);
   delay.delayTime.setValueAtTime(0.17, ctx.currentTime);
   const feedback = ctx.createGain();
@@ -454,7 +436,6 @@ const getMasterAudioBus = (ctx) => {
   return sharedMasterBus;
 };
 
-// スネアやシンバル用のホワイトノイズバッファ生成
 const getNoiseBuffer = (ctx) => {
   if (sharedNoiseBuffer) return sharedNoiseBuffer;
   const bufferSize = ctx.sampleRate * 2;
@@ -467,7 +448,6 @@ const getNoiseBuffer = (ctx) => {
   return buffer;
 };
 
-// 豪華な金管ブラス音（デチューン2重オシレーター＋ブラスフィルターエンベロープ）
 const triggerBrassVoice = (ctx, bus, freq, startTime, duration, volume = 0.16) => {
   const filter = ctx.createBiquadFilter();
   filter.type = 'lowpass';
@@ -496,14 +476,6 @@ const triggerBrassVoice = (ctx, bus, freq, startTime, duration, volume = 0.16) =
     osc.connect(filter);
     osc.start(startTime);
     osc.stop(startTime + duration + 0.08);
-    if (idx === 1) {
-      osc.onended = () => {
-        try {
-          filter.disconnect();
-          gain.disconnect();
-        } catch (e) {}
-      };
-    }
   });
 
   filter.connect(gain);
@@ -511,7 +483,6 @@ const triggerBrassVoice = (ctx, bus, freq, startTime, duration, volume = 0.16) =
   gain.connect(bus.reverb);
 };
 
-// キラキラ輝くベル・グロッケンシュピール音
 const triggerBellNote = (ctx, bus, freq, startTime, duration, volume = 0.14) => {
   const oscMain = ctx.createOscillator();
   const oscOvertone = ctx.createOscillator();
@@ -539,15 +510,8 @@ const triggerBellNote = (ctx, bus, freq, startTime, duration, volume = 0.14) => 
   oscOvertone.start(startTime);
   oscMain.stop(startTime + duration + 0.04);
   oscOvertone.stop(startTime + duration + 0.04);
-  oscMain.onended = () => {
-    try {
-      overtoneGain.disconnect();
-      gain.disconnect();
-    } catch (e) {}
-  };
 };
 
-// リアルなスネアドラム音（スナッピーノイズ＋胴鳴り）
 const triggerSnareHit = (ctx, bus, startTime, velocity = 0.2) => {
   const noiseSrc = ctx.createBufferSource();
   noiseSrc.buffer = getNoiseBuffer(ctx);
@@ -567,12 +531,6 @@ const triggerSnareHit = (ctx, bus, startTime, velocity = 0.2) => {
 
   noiseSrc.start(startTime);
   noiseSrc.stop(startTime + 0.08);
-  noiseSrc.onended = () => {
-    try {
-      bandpass.disconnect();
-      noiseGain.disconnect();
-    } catch (e) {}
-  };
 
   const bodyOsc = ctx.createOscillator();
   const bodyGain = ctx.createGain();
@@ -586,14 +544,8 @@ const triggerSnareHit = (ctx, bus, startTime, velocity = 0.2) => {
   bodyGain.connect(bus.dry);
   bodyOsc.start(startTime);
   bodyOsc.stop(startTime + 0.055);
-  bodyOsc.onended = () => {
-    try {
-      bodyGain.disconnect();
-    } catch (e) {}
-  };
 };
 
-// 重厚なオーケストラ・ティンパニ／バスドラム音
 const triggerTimpaniHit = (ctx, bus, freq, startTime, duration = 0.45, volume = 0.35) => {
   const osc = ctx.createOscillator();
   const gain = ctx.createGain();
@@ -610,14 +562,8 @@ const triggerTimpaniHit = (ctx, bus, freq, startTime, duration = 0.45, volume = 
   gain.connect(bus.reverb);
   osc.start(startTime);
   osc.stop(startTime + duration + 0.04);
-  osc.onended = () => {
-    try {
-      gain.disconnect();
-    } catch (e) {}
-  };
 };
 
-// 華やかなシンバルクラッシュ音
 const triggerCymbalCrash = (ctx, bus, startTime, duration = 1.4, volume = 0.22) => {
   const noiseSrc = ctx.createBufferSource();
   noiseSrc.buffer = getNoiseBuffer(ctx);
@@ -644,13 +590,6 @@ const triggerCymbalCrash = (ctx, bus, startTime, duration = 1.4, volume = 0.22) 
 
   noiseSrc.start(startTime);
   noiseSrc.stop(startTime + duration + 0.05);
-  noiseSrc.onended = () => {
-    try {
-      highpass.disconnect();
-      shimmerFilter.disconnect();
-      gain.disconnect();
-    } catch (e) {}
-  };
 };
 
 const playSoundEffect = (type, enabled = true) => {
@@ -724,12 +663,6 @@ const playSoundEffect = (type, enabled = true) => {
           gain.connect(bus.dry);
           osc.start(now + hit.t);
           osc.stop(now + hit.t + hit.d + 0.05);
-          osc.onended = () => {
-            try {
-              filter.disconnect();
-              gain.disconnect();
-            } catch (e) {}
-          };
         });
       });
       triggerTimpaniHit(ctx, bus, 73.42, now + 0.21, 0.45, 0.25);
@@ -769,11 +702,6 @@ const playSoundEffect = (type, enabled = true) => {
         gain.connect(bus.reverb);
         osc.start(now + rollStart);
         osc.stop(now + rollStart + rollLen + 0.06);
-        osc.onended = () => {
-          try {
-            gain.disconnect();
-          } catch (e) {}
-        };
       });
     } else if (type === 'magic') {
       const harpScale = [
@@ -823,6 +751,128 @@ const playSoundEffect = (type, enabled = true) => {
       victoryBells.forEach((f, idx) => {
         triggerBellNote(ctx, bus, f, now + 1.45 + idx * 0.06, 1.1, 0.15);
       });
+    } else if (type === 'beer_pour_build') {
+      // グラスに黄金のビールがトクトク注がれ、きめ細かい炭酸が立ち昇るリアル環境音
+      for (let i = 0; i < 9; i++) {
+        const gt = now + i * 0.15 + (i % 2) * 0.03;
+        const glugOsc = ctx.createOscillator();
+        const glugGain = ctx.createGain();
+        glugOsc.type = 'sine';
+        const baseF = 240 + i * 22;
+        glugOsc.frequency.setValueAtTime(baseF * 0.78, gt);
+        glugOsc.frequency.exponentialRampToValueAtTime(baseF * 1.45, gt + 0.065);
+        glugGain.gain.setValueAtTime(0.0001, gt);
+        glugGain.gain.linearRampToValueAtTime(0.11, gt + 0.015);
+        glugGain.gain.exponentialRampToValueAtTime(0.0001, gt + 0.085);
+        glugOsc.connect(glugGain);
+        glugGain.connect(bus.reverb);
+        glugOsc.start(gt);
+        glugOsc.stop(gt + 0.095);
+      }
+
+      const fizzSrc = ctx.createBufferSource();
+      fizzSrc.buffer = getNoiseBuffer(ctx);
+      const fizzBand = ctx.createBiquadFilter();
+      fizzBand.type = 'bandpass';
+      fizzBand.Q.setValueAtTime(0.85, now);
+      fizzBand.frequency.setValueAtTime(1600, now);
+      fizzBand.frequency.exponentialRampToValueAtTime(5800, now + 1.65);
+
+      const fizzGain = ctx.createGain();
+      fizzGain.gain.setValueAtTime(0.0001, now);
+      fizzGain.gain.linearRampToValueAtTime(0.14, now + 0.35);
+      fizzGain.gain.linearRampToValueAtTime(0.22, now + 1.45);
+      fizzGain.gain.exponentialRampToValueAtTime(0.0001, now + 1.75);
+
+      fizzSrc.connect(fizzBand);
+      fizzBand.connect(fizzGain);
+      fizzGain.connect(bus.dry);
+      fizzSrc.start(now);
+      fizzSrc.stop(now + 1.8);
+    } else if (type === 'beer_pop_shower') {
+      // ビール瓶の王冠が「プシュッ！ポン！」と弾け飛び、ビールかけの泡が豪快に噴き出す音＋ジョッキ乾杯音
+      [0, 0.11].forEach((offset, idx) => {
+        const pt = now + offset;
+        // 王冠の金属クリック音
+        [3900, 6450].forEach((mf) => {
+          const mOsc = ctx.createOscillator();
+          const mGain = ctx.createGain();
+          mOsc.type = 'triangle';
+          mOsc.frequency.setValueAtTime(mf + idx * 240, pt);
+          mGain.gain.setValueAtTime(0.18, pt);
+          mGain.gain.exponentialRampToValueAtTime(0.0001, pt + 0.028);
+          mOsc.connect(mGain);
+          mGain.connect(bus.dry);
+          mOsc.start(pt);
+          mOsc.stop(pt + 0.032);
+        });
+
+        // 瓶口の「ポンッ！」という共鳴ポップ音
+        const popOsc = ctx.createOscillator();
+        const popGain = ctx.createGain();
+        popOsc.type = 'sine';
+        popOsc.frequency.setValueAtTime(165 + idx * 18, pt + 0.01);
+        popOsc.frequency.exponentialRampToValueAtTime(490 + idx * 35, pt + 0.065);
+        popGain.gain.setValueAtTime(0.32, pt + 0.01);
+        popGain.gain.exponentialRampToValueAtTime(0.0001, pt + 0.085);
+        popOsc.connect(popGain);
+        popGain.connect(bus.dry);
+        popOsc.start(pt + 0.01);
+        popOsc.stop(pt + 0.09);
+      });
+
+      // 「プシュワァァァーーッ！！」高圧ビール＆クリーミー泡シャワー音
+      for (let layer = 0; layer < 2; layer++) {
+        const spraySrc = ctx.createBufferSource();
+        spraySrc.buffer = getNoiseBuffer(ctx);
+        spraySrc.loop = true;
+
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(layer === 0 ? 2400 : 4800, now + 0.02);
+
+        const peak = ctx.createBiquadFilter();
+        peak.type = 'peaking';
+        peak.frequency.setValueAtTime(layer === 0 ? 4200 : 7600, now + 0.02);
+        peak.gain.setValueAtTime(6, now + 0.02);
+
+        const sprayGain = ctx.createGain();
+        sprayGain.gain.setValueAtTime(0.0001, now + 0.02);
+        sprayGain.gain.linearRampToValueAtTime(
+          layer === 0 ? 0.24 : 0.16,
+          now + 0.1
+        );
+        sprayGain.gain.exponentialRampToValueAtTime(
+          layer === 0 ? 0.11 : 0.08,
+          now + 1.2
+        );
+        sprayGain.gain.exponentialRampToValueAtTime(0.0001, now + 3.1);
+
+        spraySrc.connect(hp);
+        hp.connect(peak);
+        peak.connect(sprayGain);
+        sprayGain.connect(bus.dry);
+        sprayGain.connect(bus.reverb);
+        spraySrc.start(now + 0.02);
+        spraySrc.stop(now + 3.15);
+      }
+
+      // 厚手ガラスジョッキの「カチン！！」乾杯クリスタル共鳴音
+      const clinkT = now + 0.32;
+      [1420, 2195, 3540, 4980].forEach((cf, idx) => {
+        const cOsc = ctx.createOscillator();
+        const cGain = ctx.createGain();
+        cOsc.type = 'sine';
+        cOsc.frequency.setValueAtTime(cf, clinkT);
+        cGain.gain.setValueAtTime(0.14 / (idx * 0.55 + 1), clinkT);
+        cGain.gain.exponentialRampToValueAtTime(0.0001, clinkT + 0.55 - idx * 0.08);
+        cOsc.connect(cGain);
+        cGain.connect(bus.reverb);
+        cOsc.connect(cGain);
+        cGain.connect(bus.dry);
+        cOsc.start(clinkT);
+        cOsc.stop(clinkT + 0.6);
+      });
     } else if (type === 'error') {
       [330, 261.63].forEach((f, idx) => {
         const osc = ctx.createOscillator();
@@ -835,11 +885,6 @@ const playSoundEffect = (type, enabled = true) => {
         gain.connect(bus.dry);
         osc.start(now + idx * 0.11);
         osc.stop(now + idx * 0.11 + 0.13);
-        osc.onended = () => {
-          try {
-            gain.disconnect();
-          } catch (e) {}
-        };
       });
     }
   } catch (err) {
@@ -848,12 +893,12 @@ const playSoundEffect = (type, enabled = true) => {
 };
 
 // ==========================================
-// 背景泡＆ド派手エフェクトコンポーネント群（React.memo & GPU最適化済み）
+// 背景泡＆ド派手エフェクトコンポーネント群
 // ==========================================
-const BeerBubblesBackground = React.memo(({ paused = false }) => {
+const BeerBubblesBackground = () => {
   const bubbles = useMemo(
     () =>
-      Array.from({ length: 20 }).map((_, i) => ({
+      Array.from({ length: 22 }).map((_, i) => ({
         id: i,
         left: `${(i * 19 + 7) % 96}%`,
         size: 6 + (i % 5) * 5,
@@ -862,8 +907,6 @@ const BeerBubblesBackground = React.memo(({ paused = false }) => {
       })),
     []
   );
-
-  if (paused) return null;
 
   return (
     <div className="fixed inset-0 pointer-events-none overflow-hidden z-0">
@@ -882,36 +925,37 @@ const BeerBubblesBackground = React.memo(({ paused = false }) => {
       ))}
     </div>
   );
-});
+};
 
-const VictoryConfetti = React.memo(({ fading = false }) => {
-  const pieces = useMemo(() => {
-    const isMobile =
-      typeof window !== 'undefined' && window.innerWidth < 640;
-    const count = isMobile ? 56 : 100;
-    const colors = [
-      '#FFD700',
-      '#F59E0B',
-      '#FEF08A',
-      '#FFFFFF',
-      '#FB7185',
-      '#38BDF8',
-      '#A855F7',
-      '#34D399',
-    ];
-    const emojis = ['🍺', '🍻', '👑', '✨', '🎉'];
-    return Array.from({ length: count }).map((_, i) => ({
-      id: i,
-      isEmoji: i % 8 === 0,
-      emoji: emojis[i % emojis.length],
-      left: `${(i * 13.7) % 100}%`,
-      color: colors[i % colors.length],
-      size: 9 + (i % 6) * 3,
-      duration: 2.2 + (i % 5) * 0.65,
-      delay: (i % 12) * 0.2,
-      rotate: (i * 45) % 360,
-    }));
-  }, []);
+const VictoryConfetti = ({ fading = false }) => {
+  const pieces = useMemo(
+    () =>
+      Array.from({ length: 110 }).map((_, i) => {
+        const colors = [
+          '#FFD700',
+          '#F59E0B',
+          '#FEF08A',
+          '#FFFFFF',
+          '#FB7185',
+          '#38BDF8',
+          '#A855F7',
+          '#34D399',
+        ];
+        const emojis = ['🍺', '🍻', '👑', '✨', '🎉'];
+        return {
+          id: i,
+          isEmoji: i % 8 === 0,
+          emoji: emojis[i % emojis.length],
+          left: `${(i * 13.7) % 100}%`,
+          color: colors[i % colors.length],
+          size: 9 + (i % 6) * 3,
+          duration: 2.2 + (i % 5) * 0.65,
+          delay: (i % 12) * 0.2,
+          rotate: (i * 45) % 360,
+        };
+      }),
+    []
+  );
 
   const fireworks = useMemo(
     () => [
@@ -976,23 +1020,22 @@ const VictoryConfetti = React.memo(({ fading = false }) => {
       )}
     </div>
   );
-});
+};
 
 const GoldenSunburst = ({
   colorClass = 'from-yellow-300/35 via-amber-400/10 to-transparent',
 }) => (
   <div className="fixed inset-0 pointer-events-none flex items-center justify-center overflow-hidden z-0">
     <div
-      className="w-[145vmax] h-[145vmax] rounded-full opacity-75"
+      className="w-[180vmax] h-[180vmax] rounded-full opacity-75"
       style={{
-        willChange: 'transform',
         background:
           'repeating-conic-gradient(from 0deg, rgba(253, 224, 71, 0.26) 0deg 12deg, transparent 12deg 24deg)',
         animation: 'spinSlow 18s linear infinite',
       }}
     />
     <div
-      className={`absolute w-[85vmin] h-[85vmin] rounded-full bg-radial ${colorClass} blur-2xl animate-pulse`}
+      className={`absolute w-[90vmin] h-[90vmin] rounded-full bg-radial ${colorClass} blur-3xl animate-pulse`}
     />
   </div>
 );
@@ -1013,7 +1056,7 @@ const CupRevealCutInModal = ({ cutIn, onClose }) => {
   return (
     <div
       onClick={phase === 'revealed' ? onClose : undefined}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 sm:backdrop-blur-md overflow-hidden"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md overflow-hidden"
     >
       {phase === 'revealed' && (
         <div
@@ -1023,9 +1066,8 @@ const CupRevealCutInModal = ({ cutIn, onClose }) => {
       )}
 
       <div
-        className="fixed w-[145vmax] h-[145vmax] pointer-events-none opacity-45"
+        className="fixed w-[180vmax] h-[180vmax] pointer-events-none opacity-45"
         style={{
-          willChange: 'transform',
           background:
             phase === 'rolling'
               ? 'repeating-conic-gradient(from 0deg, rgba(245, 158, 11, 0.28) 0deg 10deg, transparent 10deg 20deg)'
@@ -1146,22 +1188,26 @@ const CupRevealCutInModal = ({ cutIn, onClose }) => {
 };
 
 // ==========================================
-// 順位計算と一言コメント生成ロジック
+// 順位計算と一言コメント生成ロジック（4杯ルール対応）
 // ==========================================
 const calculateRankingsAndResults = (
   participants,
   correctBeersByCup,
-  allSixBeers
+  allCandidateBeers
 ) => {
   const pouredSet = new Set(Object.values(correctBeersByCup || {}));
-  const dummyBeer =
-    (allSixBeers || []).find((beer) => !pouredSet.has(beer)) || null;
+  const dummyBeers = (allCandidateBeers || []).filter(
+    (beer) => !pouredSet.has(beer)
+  );
+  const dummyBeerLabel = dummyBeers.length > 0 ? dummyBeers.join('・') : null;
+  const dummySet = new Set(dummyBeers);
 
   const scoredList = participants
     .filter((p) => p.submitted)
     .map((p) => {
       let correctCount = 0;
       const pickedDummyCups = [];
+      const pickedDummyNames = [];
 
       CUP_LABELS.forEach((cup) => {
         const ans = p.answers?.[cup];
@@ -1169,8 +1215,11 @@ const calculateRankingsAndResults = (
         if (ans && truth && ans === truth) {
           correctCount += 1;
         }
-        if (dummyBeer && ans === dummyBeer) {
+        if (ans && dummySet.has(ans)) {
           pickedDummyCups.push(cup);
+          if (!pickedDummyNames.includes(ans)) {
+            pickedDummyNames.push(ans);
+          }
         }
       });
 
@@ -1179,7 +1228,10 @@ const calculateRankingsAndResults = (
         correctCount,
         pickedDummy: pickedDummyCups.length > 0,
         pickedDummyCups,
-        dummyBeerName: dummyBeer,
+        dummyBeerName:
+          pickedDummyNames.length > 0
+            ? pickedDummyNames.join('・')
+            : dummyBeerLabel,
       };
     });
 
@@ -1195,7 +1247,8 @@ const calculateRankingsAndResults = (
 
   return {
     rankedParticipants: scoredList,
-    dummyBeer,
+    dummyBeer: dummyBeerLabel,
+    dummyBeers,
   };
 };
 
@@ -1209,12 +1262,12 @@ const getPersonalizedComment = (playerResult) => {
       mainComment: `飲んでもいないビールの味を感じるなんて魔法の舌ですね！（選んだ幻のビール：${playerResult.dummyBeerName}）`,
       subComment: `カップ${playerResult.pickedDummyCups.join(
         '・'
-      )}には実は注がれていなかった1本でした！想像力とビール愛が豊かすぎます🍺`,
+      )}には実は注がれていなかったビールでした！想像力とビール愛が豊かすぎます🍺`,
     };
   }
 
   const score = playerResult.correctCount;
-  if (score >= 4) {
+  if (score >= 3) {
     return {
       isMagicTongue: false,
       badge: '🥈 惜しい！準マイスター級',
@@ -1223,24 +1276,14 @@ const getPersonalizedComment = (playerResult) => {
         '幻のダミービールも見事に回避！ほぼプロ級の利きビール力です！',
     };
   }
-  if (score === 3) {
+  if (score === 2) {
     return {
       isMagicTongue: false,
       badge: '🍺 名ソムリエの風格',
       mainComment:
-        '半分以上ピタリ！ほろ酔い加減がちょうどいい名回答っぷりです！',
+        '半分ピタリ！ほろ酔い加減がちょうどいい名回答っぷりです！',
       subComment:
         '注がれていないダミービールにも惑わされない堅実な舌をお持ちです！',
-    };
-  }
-  if (score === 2) {
-    return {
-      isMagicTongue: false,
-      badge: '🥂 エンジョイ乾杯賞',
-      mainComment:
-        '2問正解！酔いが回るほどビールが美味しくなるタイプですね！',
-      subComment:
-        'ダミービールはしっかり見抜きました！もう1杯飲んでリベンジしましょう！',
     };
   }
   if (score === 1) {
@@ -1263,6 +1306,956 @@ const getPersonalizedComment = (playerResult) => {
   };
 };
 
+// ==========================================
+// 実写CM＆優勝ビールかけ級・高精細シネマティック流体キャンバス
+// （琥珀色の透過光・きめ細かい生ビール泡・王冠発射・ビールかけ噴射・レンズ水滴）
+// ==========================================
+const createPhotorealBeerSprites = () => {
+  if (typeof document === 'undefined') return null;
+
+  // 1. 屈折ハイライト付きのリアルな炭酸気泡スプライト
+  const bubbleCanvas = document.createElement('canvas');
+  bubbleCanvas.width = 64;
+  bubbleCanvas.height = 64;
+  const bCtx = bubbleCanvas.getContext('2d');
+  if (bCtx) {
+    const rimGrad = bCtx.createRadialGradient(32, 32, 6, 32, 32, 28);
+    rimGrad.addColorStop(0, 'rgba(255, 250, 220, 0.03)');
+    rimGrad.addColorStop(0.68, 'rgba(253, 224, 71, 0.14)');
+    rimGrad.addColorStop(0.88, 'rgba(255, 251, 235, 0.68)');
+    rimGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    bCtx.fillStyle = rimGrad;
+    bCtx.beginPath();
+    bCtx.arc(32, 32, 28, 0, Math.PI * 2);
+    bCtx.fill();
+
+    // 左上のスタジオ照明スペキュラ反射
+    const specGrad = bCtx.createRadialGradient(22, 20, 1, 22, 20, 9);
+    specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
+    specGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.55)');
+    specGrad.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    bCtx.fillStyle = specGrad;
+    bCtx.beginPath();
+    bCtx.arc(22, 20, 9, 0, Math.PI * 2);
+    bCtx.fill();
+
+    // 右下の琥珀色コースティクス反射
+    const caustGrad = bCtx.createRadialGradient(41, 43, 1, 41, 43, 8);
+    caustGrad.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
+    caustGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    bCtx.fillStyle = caustGrad;
+    bCtx.beginPath();
+    bCtx.arc(41, 43, 8, 0, Math.PI * 2);
+    bCtx.fill();
+  }
+
+  // 2. きめ細かいクリーミーな生ビール泡クラスタースプライト
+  const foamCanvas = document.createElement('canvas');
+  foamCanvas.width = 96;
+  foamCanvas.height = 96;
+  const fCtx = foamCanvas.getContext('2d');
+  if (fCtx) {
+    const fGrad = fCtx.createRadialGradient(44, 42, 4, 48, 48, 44);
+    fGrad.addColorStop(0, 'rgba(255, 255, 252, 0.96)');
+    fGrad.addColorStop(0.45, 'rgba(255, 251, 235, 0.82)');
+    fGrad.addColorStop(0.75, 'rgba(254, 243, 199, 0.36)');
+    fGrad.addColorStop(1, 'rgba(253, 230, 138, 0)');
+    fCtx.fillStyle = fGrad;
+    fCtx.beginPath();
+    fCtx.arc(48, 48, 44, 0, Math.PI * 2);
+    fCtx.fill();
+
+    // 泡の微細な気泡ディテール
+    const microPositions = [
+      [34, 34, 6],
+      [56, 36, 5],
+      [44, 54, 7],
+      [60, 52, 4],
+      [32, 49, 4.5],
+    ];
+    microPositions.forEach(([mx, my, mr]) => {
+      const mg = fCtx.createRadialGradient(mx - 1.5, my - 1.5, 0.5, mx, my, mr);
+      mg.addColorStop(0, 'rgba(255, 255, 255, 0.95)');
+      mg.addColorStop(0.7, 'rgba(254, 249, 195, 0.35)');
+      mg.addColorStop(1, 'rgba(245, 158, 11, 0)');
+      fCtx.fillStyle = mg;
+      fCtx.beginPath();
+      fCtx.arc(mx, my, mr, 0, Math.PI * 2);
+      fCtx.fill();
+    });
+  }
+
+  // 3. 黄金色に輝くリアルなビール飛沫（液滴）スプライト
+  const dropCanvas = document.createElement('canvas');
+  dropCanvas.width = 64;
+  dropCanvas.height = 64;
+  const dCtx = dropCanvas.getContext('2d');
+  if (dCtx) {
+    const dGrad = dCtx.createRadialGradient(35, 36, 2, 32, 32, 24);
+    dGrad.addColorStop(0, 'rgba(254, 249, 195, 0.98)');
+    dGrad.addColorStop(0.42, 'rgba(251, 191, 36, 0.92)');
+    dGrad.addColorStop(0.78, 'rgba(180, 83, 9, 0.78)');
+    dGrad.addColorStop(1, 'rgba(120, 53, 15, 0)');
+    dCtx.fillStyle = dGrad;
+    dCtx.beginPath();
+    dCtx.arc(32, 32, 24, 0, Math.PI * 2);
+    dCtx.fill();
+
+    const dSpec = dCtx.createRadialGradient(23, 22, 0.5, 23, 22, 6.5);
+    dSpec.addColorStop(0, 'rgba(255, 255, 255, 1)');
+    dSpec.addColorStop(1, 'rgba(255, 255, 255, 0)');
+    dCtx.fillStyle = dSpec;
+    dCtx.beginPath();
+    dCtx.arc(23, 22, 6.5, 0, Math.PI * 2);
+    dCtx.fill();
+  }
+
+  // 4. 大口径シネマレンズの玉ボケ（Bokeh）スプライト
+  const bokehCanvas = document.createElement('canvas');
+  bokehCanvas.width = 96;
+  bokehCanvas.height = 96;
+  const kCtx = bokehCanvas.getContext('2d');
+  if (kCtx) {
+    const kGrad = kCtx.createRadialGradient(48, 48, 10, 48, 48, 44);
+    kGrad.addColorStop(0, 'rgba(253, 224, 71, 0.14)');
+    kGrad.addColorStop(0.72, 'rgba(251, 191, 36, 0.22)');
+    kGrad.addColorStop(0.9, 'rgba(254, 243, 199, 0.38)');
+    kGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    kCtx.fillStyle = kGrad;
+    kCtx.beginPath();
+    kCtx.arc(48, 48, 44, 0, Math.PI * 2);
+    kCtx.fill();
+  }
+
+  return {
+    bubble: bubbleCanvas,
+    foam: foamCanvas,
+    drop: dropCanvas,
+    bokeh: bokehCanvas,
+  };
+};
+
+// 3D陰影・ガラスハイライト・金箔ネック付きのリアルなビール瓶描画
+const drawRealisticBeerBottle = (
+  ctx,
+  x,
+  y,
+  angleRad,
+  scale,
+  shakeOffset,
+  hasCap,
+  foamPressure
+) => {
+  ctx.save();
+  ctx.translate(x + shakeOffset.x, y + shakeOffset.y);
+  ctx.rotate(angleRad);
+  ctx.scale(scale, scale);
+
+  // 瓶のシルエットパス（原点 (0, 0) が瓶の口先端、下方向 +Y が瓶底）
+  const traceBottlePath = () => {
+    ctx.beginPath();
+    ctx.moveTo(-13, 0);
+    ctx.lineTo(13, 0);
+    ctx.lineTo(14, 10);
+    ctx.bezierCurveTo(15, 45, 19, 82, 34, 118);
+    ctx.bezierCurveTo(44, 140, 45, 158, 45, 245);
+    ctx.lineTo(-45, 245);
+    ctx.bezierCurveTo(-45, 158, -44, 140, -34, 118);
+    ctx.bezierCurveTo(-19, 82, -15, 45, -14, 10);
+    ctx.closePath();
+  };
+
+  // 琥珀色ガラスの重厚な透過グラデーション
+  traceBottlePath();
+  const glassGrad = ctx.createLinearGradient(-45, 0, 45, 0);
+  glassGrad.addColorStop(0, '#0f0401');
+  glassGrad.addColorStop(0.18, '#451a03');
+  glassGrad.addColorStop(0.45, '#b45309');
+  glassGrad.addColorStop(0.58, '#d97706');
+  glassGrad.addColorStop(0.82, '#3b1302');
+  glassGrad.addColorStop(1, '#0c0301');
+  ctx.fillStyle = glassGrad;
+  ctx.fill();
+
+  // 内部で発光する黄金のビール＆上昇する泡の輝き
+  ctx.save();
+  traceBottlePath();
+  ctx.clip();
+
+  const innerGlow = ctx.createRadialGradient(0, 115, 6, 0, 135, 68);
+  innerGlow.addColorStop(0, 'rgba(254, 240, 138, 0.72)');
+  innerGlow.addColorStop(0.5, 'rgba(245, 158, 11, 0.42)');
+  innerGlow.addColorStop(1, 'rgba(69, 26, 3, 0)');
+  ctx.fillStyle = innerGlow;
+  ctx.fillRect(-50, 0, 100, 250);
+
+  // プレミアム金箔ホイルネック（高級ビール瓶仕様）
+  const foilGrad = ctx.createLinearGradient(-22, 0, 22, 0);
+  foilGrad.addColorStop(0, '#78350f');
+  foilGrad.addColorStop(0.28, '#fde047');
+  foilGrad.addColorStop(0.52, '#fffbeb');
+  foilGrad.addColorStop(0.76, '#d97706');
+  foilGrad.addColorStop(1, '#451a03');
+  ctx.fillStyle = foilGrad;
+  ctx.beginPath();
+  ctx.moveTo(-18, 6);
+  ctx.lineTo(18, 6);
+  ctx.lineTo(24, 72);
+  ctx.quadraticCurveTo(0, 80, -24, 72);
+  ctx.closePath();
+  ctx.fill();
+
+  // 胴体のゴールドエンボス・ラベル
+  ctx.fillStyle = 'rgba(255, 251, 235, 0.92)';
+  ctx.beginPath();
+  ctx.ellipse(0, 175, 34, 42, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#d97706';
+  ctx.lineWidth = 3;
+  ctx.stroke();
+
+  ctx.fillStyle = '#78350f';
+  ctx.font = '900 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText('PREMIUM', 0, 172);
+  ctx.font = '900 14px sans-serif';
+  ctx.fillText('DRAFT', 0, 188);
+
+  // スタジオソフトボックスの鋭い縦ハイライト反射（ガラスの艶感）
+  const leftSpec = ctx.createLinearGradient(-34, 0, -18, 0);
+  leftSpec.addColorStop(0, 'rgba(255,255,255,0)');
+  leftSpec.addColorStop(0.5, 'rgba(255,255,255,0.48)');
+  leftSpec.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = leftSpec;
+  ctx.beginPath();
+  ctx.moveTo(-11, 8);
+  ctx.bezierCurveTo(-13, 52, -26, 110, -32, 235);
+  ctx.lineTo(-22, 235);
+  ctx.bezierCurveTo(-18, 110, -8, 52, -7, 8);
+  ctx.closePath();
+  ctx.fill();
+
+  // 右端のリムライト
+  ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  ctx.moveTo(12, 10);
+  ctx.bezierCurveTo(16, 65, 39, 122, 41, 235);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // 瓶口のリップ（ガラスの厚み）
+  const lipGrad = ctx.createLinearGradient(-15, 0, 15, 0);
+  lipGrad.addColorStop(0, '#451a03');
+  lipGrad.addColorStop(0.4, '#fef08a');
+  lipGrad.addColorStop(1, '#451a03');
+  ctx.fillStyle = lipGrad;
+  ctx.beginPath();
+  ctx.ellipse(0, 3, 15, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 噴射直前の内圧で溢れ出すクリーミーな泡
+  if (foamPressure > 0.05) {
+    const pGrad = ctx.createRadialGradient(0, -2, 2, 0, -2, 18 + foamPressure * 14);
+    pGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
+    pGrad.addColorStop(0.6, 'rgba(254, 243, 199, 0.72)');
+    pGrad.addColorStop(1, 'rgba(254, 243, 199, 0)');
+    ctx.fillStyle = pGrad;
+    ctx.beginPath();
+    ctx.arc(0, -2, 18 + foamPressure * 14, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  // ギザギザ付きの黄金の王冠（発射前のみ瓶口に装着）
+  if (hasCap) {
+    const capGrad = ctx.createLinearGradient(-16, -6, 16, 2);
+    capGrad.addColorStop(0, '#92400e');
+    capGrad.addColorStop(0.35, '#fef08a');
+    capGrad.addColorStop(0.6, '#ffffff');
+    capGrad.addColorStop(1, '#b45309');
+    ctx.fillStyle = capGrad;
+    ctx.beginPath();
+    ctx.moveTo(-15, -5);
+    ctx.lineTo(15, -5);
+    ctx.lineTo(17, 3);
+    for (let cx = 15; cx >= -15; cx -= 5) {
+      ctx.lineTo(cx - 2.5, 5.5);
+      ctx.lineTo(cx - 5, 3);
+    }
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  ctx.restore();
+};
+
+const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
+  const canvasRef = useRef(null);
+  const stageRef = useRef(stage);
+  const magicRef = useRef(isMagicMode);
+
+  useEffect(() => {
+    stageRef.current = stage;
+  }, [stage]);
+
+  useEffect(() => {
+    magicRef.current = isMagicMode;
+  }, [isMagicMode]);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const sprites = createPhotorealBeerSprites();
+    let animId = null;
+    let width = 0;
+    let height = 0;
+    let dpr = 1;
+
+    const resize = () => {
+      dpr = Math.min(window.devicePixelRatio || 1, 2);
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    resize();
+    window.addEventListener('resize', resize);
+
+    // 初期パーティクル群の生成
+    const bokehOrbs = Array.from({ length: 24 }).map((_, i) => ({
+      x: Math.random() * (width || 1200),
+      y: Math.random() * (height || 800),
+      r: 28 + (i % 6) * 18,
+      vx: (Math.random() - 0.5) * 0.35,
+      vy: -0.2 - Math.random() * 0.45,
+      alpha: 0.16 + (i % 5) * 0.08,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    const liquidBubbles = Array.from({ length: 165 }).map(() => ({
+      xRatio: Math.random(),
+      yOffset: Math.random(),
+      r: 2.2 + Math.pow(Math.random(), 2.2) * 9.5,
+      speed: 0.35 + Math.random() * 0.95,
+      wobbleAmp: 4 + Math.random() * 14,
+      wobbleFreq: 1.5 + Math.random() * 2.5,
+      phase: Math.random() * Math.PI * 2,
+    }));
+
+    const foamCrestPuffs = Array.from({ length: 38 }).map((_, i) => ({
+      xRatio: i / 37,
+      rFactor: 0.75 + (i % 4) * 0.22,
+      yJitter: ((i * 17) % 18) - 9,
+      phase: i * 0.6,
+    }));
+
+    let sprayParticles = [];
+    let flyingCaps = [];
+    let lensDroplets = [];
+    let fillLevel = 0.18;
+    let climaxTriggered = false;
+    let climaxStartTime = 0;
+    let lastSeed = burstSeed;
+    let prevTime = performance.now();
+
+    const triggerBeerShowerExplosion = (nowMs) => {
+      climaxTriggered = true;
+      climaxStartTime = nowMs;
+
+      const isPortrait = width < height;
+      const leftBottle = {
+        x: width * (isPortrait ? 0.12 : 0.15),
+        y: height * (isPortrait ? 0.86 : 0.9),
+        angle: isPortrait ? 0.32 : 0.52,
+      };
+      const rightBottle = {
+        x: width * (isPortrait ? 0.88 : 0.85),
+        y: height * (isPortrait ? 0.86 : 0.9),
+        angle: isPortrait ? -0.32 : -0.52,
+      };
+
+      // 左右の王冠がリアルな物理軌道で弾け飛ぶ
+      flyingCaps = [
+        {
+          x: leftBottle.x + Math.sin(leftBottle.angle) * 20,
+          y: leftBottle.y - Math.cos(leftBottle.angle) * 20,
+          vx: 5.5 + Math.random() * 3,
+          vy: -17 - Math.random() * 4,
+          rot: leftBottle.angle,
+          vRot: 0.28,
+          spin3D: 0,
+        },
+        {
+          x: rightBottle.x + Math.sin(rightBottle.angle) * 20,
+          y: rightBottle.y - Math.cos(rightBottle.angle) * 20,
+          vx: -5.5 - Math.random() * 3,
+          vy: -17 - Math.random() * 4,
+          rot: rightBottle.angle,
+          vRot: -0.31,
+          spin3D: 1.2,
+        },
+      ];
+
+      // カメラのレンズに直接飛び散って垂れるリアルなビール水滴＆白い泡粒
+      lensDroplets = Array.from({ length: 24 }).map((_, idx) => {
+        const isFoamFleck = idx % 3 === 0;
+        const edgeBias = idx % 2 === 0 ? Math.random() * 0.32 : 0.68 + Math.random() * 0.32;
+        return {
+          x: width * (idx < 6 ? Math.random() : edgeBias),
+          y: height * (0.06 + Math.random() * 0.82),
+          r: isFoamFleck ? 10 + Math.random() * 22 : 7 + Math.random() * 19,
+          vy: 0.08 + Math.random() * 0.32,
+          appearDelay: 120 + Math.random() * 950,
+          alpha: 0,
+          targetAlpha: isFoamFleck ? 0.78 : 0.85,
+          isFoam: isFoamFleck,
+        };
+      });
+    };
+
+    const emitBeerShowerJets = (nowMs, dtFactor) => {
+      const elapsed = nowMs - climaxStartTime;
+      // 最初の3.8秒は豪快なビールかけ噴射、その後も余韻の泡が噴き出す
+      const intensity =
+        elapsed < 2600
+          ? 1.0
+          : elapsed < 4600
+          ? 1.0 - (elapsed - 2600) / 2200
+          : 0.16;
+
+      if (Math.random() > intensity * 1.15) return;
+
+      const isPortrait = width < height;
+      const nozzles = [
+        {
+          x: width * (isPortrait ? 0.12 : 0.15),
+          y: height * (isPortrait ? 0.84 : 0.88),
+          dirAngle: -Math.PI / 2 + (isPortrait ? 0.32 : 0.52),
+        },
+        {
+          x: width * (isPortrait ? 0.88 : 0.85),
+          y: height * (isPortrait ? 0.84 : 0.88),
+          dirAngle: -Math.PI / 2 - (isPortrait ? 0.32 : 0.52),
+        },
+      ];
+
+      const reachSpeedBase = Math.max(height * 0.024, width * 0.014);
+
+      nozzles.forEach((noz) => {
+        const count = elapsed < 2400 ? 4 : 2;
+        for (let i = 0; i < count; i++) {
+          if (sprayParticles.length > 340) break;
+          const spread = (Math.random() - 0.5) * 0.24;
+          const ang = noz.dirAngle + spread;
+          const spd =
+            reachSpeedBase * (0.68 + Math.random() * 0.62) * (0.75 + intensity * 0.3);
+          const kindRoll = Math.random();
+          const kind =
+            kindRoll < 0.46 ? 'foam' : kindRoll < 0.86 ? 'drop' : 'bubble';
+
+          sprayParticles.push({
+            kind,
+            x: noz.x + (Math.random() - 0.5) * 10,
+            y: noz.y + (Math.random() - 0.5) * 10,
+            vx: Math.cos(ang) * spd * dtFactor,
+            vy: Math.sin(ang) * spd * dtFactor,
+            size:
+              kind === 'foam'
+                ? 22 + Math.random() * 34
+                : kind === 'drop'
+                ? 10 + Math.random() * 18
+                : 8 + Math.random() * 14,
+            grow: kind === 'foam' ? 0.45 + Math.random() * 0.5 : 0,
+            alpha: kind === 'foam' ? 0.88 : 0.95,
+            decay:
+              kind === 'foam'
+                ? 0.01 + Math.random() * 0.008
+                : 0.009 + Math.random() * 0.008,
+            gravity: kind === 'foam' ? 0.16 : 0.34,
+            drag: kind === 'foam' ? 0.978 : 0.991,
+          });
+        }
+      });
+    };
+
+    const renderFrame = (nowMs) => {
+      animId = requestAnimationFrame(renderFrame);
+      if (!width || !height) return;
+
+      const dt = Math.min((nowMs - prevTime) / 16.667, 2.2);
+      prevTime = nowMs;
+      const tSec = nowMs * 0.001;
+      const curStage = stageRef.current;
+      const isMagic = magicRef.current;
+
+      if (
+        (curStage === 'climax' && !climaxTriggered) ||
+        burstSeed !== lastSeed
+      ) {
+        lastSeed = burstSeed;
+        if (curStage === 'climax') {
+          triggerBeerShowerExplosion(nowMs);
+        }
+      }
+      if (curStage !== 'climax') {
+        climaxTriggered = false;
+      }
+
+      // ステージに応じたグラス内の黄金ビール液面の高さアニメーション
+      const targetFill =
+        curStage === 'intro'
+          ? 0.24
+          : curStage === 'drumroll'
+          ? 0.72
+          : 0.44;
+      fillLevel += (targetFill - fillLevel) * 0.038 * dt;
+
+      // 1. スタジオバックライト背景（高級ビールCM特有の琥珀色スポット照明）
+      const bgGrad = ctx.createRadialGradient(
+        width * 0.5,
+        height * 0.42,
+        20,
+        width * 0.5,
+        height * 0.5,
+        Math.max(width, height) * 0.85
+      );
+      if (isMagic && curStage === 'climax') {
+        bgGrad.addColorStop(0, '#581c87');
+        bgGrad.addColorStop(0.38, '#3b0764');
+        bgGrad.addColorStop(0.75, '#1c0a00');
+        bgGrad.addColorStop(1, '#050201');
+      } else {
+        bgGrad.addColorStop(0, '#92400e');
+        bgGrad.addColorStop(0.32, '#5c2408');
+        bgGrad.addColorStop(0.68, '#1f0b02');
+        bgGrad.addColorStop(1, '#060200');
+      }
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      // 2. ボリューメトリック・ゴッドレイ（斜めから差し込む黄金のスポットライト光条）
+      ctx.save();
+      ctx.globalCompositeOperation = 'screen';
+      for (let r = 0; r < 3; r++) {
+        const rayX =
+          width * (0.25 + r * 0.25) + Math.sin(tSec * 0.45 + r * 1.7) * 60;
+        const rayGrad = ctx.createLinearGradient(rayX - 110, 0, rayX + 140, height);
+        rayGrad.addColorStop(0, 'rgba(254, 240, 138, 0.14)');
+        rayGrad.addColorStop(0.55, 'rgba(245, 158, 11, 0.06)');
+        rayGrad.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = rayGrad;
+        ctx.beginPath();
+        ctx.moveTo(rayX - 80, 0);
+        ctx.lineTo(rayX + 80, 0);
+        ctx.lineTo(rayX + 260, height);
+        ctx.lineTo(rayX - 220, height);
+        ctx.closePath();
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // 3. 大口径シネマレンズの背景玉ボケ
+      if (sprites?.bokeh) {
+        ctx.save();
+        ctx.globalCompositeOperation = 'screen';
+        bokehOrbs.forEach((b) => {
+          b.x += b.vx * dt;
+          b.y += b.vy * dt;
+          if (b.y < -b.r * 2) b.y = height + b.r;
+          if (b.x < -b.r * 2) b.x = width + b.r;
+          if (b.x > width + b.r * 2) b.x = -b.r;
+          const pulse = 0.75 + 0.25 * Math.sin(tSec * 1.6 + b.phase);
+          ctx.globalAlpha = b.alpha * pulse;
+          ctx.drawImage(
+            sprites.bokeh,
+            b.x - b.r,
+            b.y - b.r,
+            b.r * 2,
+            b.r * 2
+          );
+        });
+        ctx.restore();
+      }
+
+      // 4. ドラムロール時：上から豪快に注ぎ込まれる黄金の生ビール水流ストリーム
+      const liquidSurfaceY = height * (1 - fillLevel);
+      if (curStage === 'drumroll') {
+        ctx.save();
+        const streamX = width * 0.5 + Math.sin(tSec * 7) * 6;
+        const streamW = Math.min(width * 0.09, 54);
+        const pourGrad = ctx.createLinearGradient(
+          streamX - streamW,
+          0,
+          streamX + streamW,
+          0
+        );
+        pourGrad.addColorStop(0, 'rgba(180, 83, 9, 0.2)');
+        pourGrad.addColorStop(0.25, 'rgba(245, 158, 11, 0.92)');
+        pourGrad.addColorStop(0.5, 'rgba(254, 249, 195, 0.98)');
+        pourGrad.addColorStop(0.75, 'rgba(245, 158, 11, 0.92)');
+        pourGrad.addColorStop(1, 'rgba(180, 83, 9, 0.2)');
+        ctx.fillStyle = pourGrad;
+        ctx.beginPath();
+        ctx.moveTo(streamX - streamW * 0.85, 0);
+        ctx.lineTo(streamX + streamW * 0.85, 0);
+        ctx.lineTo(streamX + streamW * 0.52, liquidSurfaceY + 25);
+        ctx.lineTo(streamX - streamW * 0.52, liquidSurfaceY + 25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // 5. 画面を満たす琥珀色〜黄金色のリアル生ビール液体（サブサーフェス・スキャタリング透過光）
+      const waveAmp = curStage === 'drumroll' ? 14 : curStage === 'climax' ? 11 : 5;
+      const getWaveY = (xPos) =>
+        liquidSurfaceY +
+        Math.sin(xPos * 0.012 + tSec * 3.4) * waveAmp +
+        Math.cos(xPos * 0.025 - tSec * 2.3) * (waveAmp * 0.45);
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, height);
+      ctx.lineTo(0, getWaveY(0));
+      for (let x = 0; x <= width; x += 24) {
+        ctx.lineTo(x, getWaveY(x));
+      }
+      ctx.lineTo(width, getWaveY(width));
+      ctx.lineTo(width, height);
+      ctx.closePath();
+
+      // 中央が黄金に透き通り、両端が深い琥珀色になるリアルなグラスビール光学表現
+      const beerHorizGrad = ctx.createLinearGradient(0, liquidSurfaceY, width, height);
+      beerHorizGrad.addColorStop(0, 'rgba(120, 42, 6, 0.92)');
+      beerHorizGrad.addColorStop(0.22, 'rgba(217, 119, 6, 0.88)');
+      beerHorizGrad.addColorStop(0.5, 'rgba(251, 191, 36, 0.86)');
+      beerHorizGrad.addColorStop(0.78, 'rgba(217, 119, 6, 0.88)');
+      beerHorizGrad.addColorStop(1, 'rgba(120, 42, 6, 0.92)');
+      ctx.fillStyle = beerHorizGrad;
+      ctx.fill();
+
+      ctx.clip();
+
+      // 液体内部の中央スポット透過光（黄金の輝き）
+      const coreRadiance = ctx.createRadialGradient(
+        width * 0.5,
+        liquidSurfaceY + (height - liquidSurfaceY) * 0.38,
+        15,
+        width * 0.5,
+        liquidSurfaceY + (height - liquidSurfaceY) * 0.5,
+        Math.max(width, height) * 0.58
+      );
+      coreRadiance.addColorStop(0, 'rgba(254, 249, 195, 0.62)');
+      coreRadiance.addColorStop(0.45, 'rgba(251, 191, 36, 0.25)');
+      coreRadiance.addColorStop(1, 'rgba(69, 26, 3, 0.55)');
+      ctx.fillStyle = coreRadiance;
+      ctx.fillRect(0, liquidSurfaceY - 30, width, height - liquidSurfaceY + 40);
+
+      // 液体内を立ち昇る無数のリアルな炭酸気泡
+      if (sprites?.bubble) {
+        const liquidDepth = Math.max(height - liquidSurfaceY, 80);
+        const speedBoost =
+          curStage === 'drumroll' ? 2.4 : curStage === 'climax' ? 1.8 : 1.0;
+
+        liquidBubbles.forEach((bb) => {
+          bb.yOffset -= (bb.speed * speedBoost * dt * 1.8) / liquidDepth;
+          if (bb.yOffset < 0) {
+            bb.yOffset = 1;
+            bb.xRatio = Math.random();
+          }
+          const bx =
+            bb.xRatio * width +
+            Math.sin(tSec * bb.wobbleFreq + bb.phase) * bb.wobbleAmp;
+          const by = liquidSurfaceY + bb.yOffset * liquidDepth;
+          const size = bb.r * (1.25 - bb.yOffset * 0.35);
+          ctx.globalAlpha = Math.min(1, (1 - bb.yOffset * 0.3) * 0.88);
+          ctx.drawImage(
+            sprites.bubble,
+            bx - size,
+            by - size,
+            size * 2,
+            size * 2
+          );
+        });
+      }
+      ctx.restore();
+
+      // 6. 液面の上に乗る「とろっとろに濃密でクリーミーな生ビールの白い泡（エンジェルリング層）」
+      const foamThickness =
+        curStage === 'drumroll' ? 76 : curStage === 'climax' ? 56 : 34;
+
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(0, getWaveY(0) + 14);
+      for (let x = 0; x <= width; x += 24) {
+        ctx.lineTo(x, getWaveY(x) + 14);
+      }
+      ctx.lineTo(width, getWaveY(width) - foamThickness);
+      for (let x = width; x >= 0; x -= 24) {
+        const topWave =
+          getWaveY(x) -
+          foamThickness +
+          Math.sin(x * 0.02 + tSec * 2.2) * 6;
+        ctx.lineTo(x, topWave);
+      }
+      ctx.closePath();
+
+      const headGrad = ctx.createLinearGradient(
+        0,
+        liquidSurfaceY - foamThickness - 12,
+        0,
+        liquidSurfaceY + 18
+      );
+      headGrad.addColorStop(0, '#ffffff');
+      headGrad.addColorStop(0.55, '#fffbeb');
+      headGrad.addColorStop(0.88, '#fef3c7');
+      headGrad.addColorStop(1, 'rgba(251, 191, 36, 0.2)');
+      ctx.fillStyle = headGrad;
+      ctx.fill();
+
+      if (sprites?.foam) {
+        foamCrestPuffs.forEach((fp) => {
+          const fx = fp.xRatio * width;
+          const fy =
+            getWaveY(fx) -
+            foamThickness * 0.65 +
+            fp.yJitter +
+            Math.sin(tSec * 2.5 + fp.phase) * 4;
+          const fr = (foamThickness * 0.78 + 16) * fp.rFactor;
+          ctx.globalAlpha = 0.92;
+          ctx.drawImage(sprites.foam, fx - fr, fy - fr, fr * 2, fr * 2);
+        });
+      }
+      ctx.restore();
+
+      // 7. クライマックス「ビールかけ」ジェット噴射の物理更新＆描画
+      if (curStage === 'climax') {
+        emitBeerShowerJets(nowMs, dt);
+      }
+
+      if (sprayParticles.length > 0 && sprites) {
+        ctx.save();
+        for (let i = sprayParticles.length - 1; i >= 0; i--) {
+          const p = sprayParticles[i];
+          p.vx *= p.drag;
+          p.vy = p.vy * p.drag + p.gravity * dt;
+          p.x += p.vx * dt;
+          p.y += p.vy * dt;
+          p.size += p.grow * dt;
+          p.alpha -= p.decay * dt;
+
+          if (p.alpha <= 0.01 || p.y > height + 120) {
+            sprayParticles.splice(i, 1);
+            continue;
+          }
+
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.alpha));
+          const sp =
+            p.kind === 'foam'
+              ? sprites.foam
+              : p.kind === 'drop'
+              ? sprites.drop
+              : sprites.bubble;
+
+          if (p.kind === 'drop') {
+            // 飛沫の速度方向にわずかにストレッチさせて高速シャッター実写感を再現
+            const moveAng = Math.atan2(p.vy, p.vx);
+            const speedMag = Math.min(Math.hypot(p.vx, p.vy) * 0.045, 0.75);
+            ctx.save();
+            ctx.translate(p.x, p.y);
+            ctx.rotate(moveAng);
+            ctx.scale(1 + speedMag, 1 - speedMag * 0.25);
+            ctx.drawImage(sp, -p.size, -p.size, p.size * 2, p.size * 2);
+            ctx.restore();
+          } else {
+            ctx.drawImage(
+              sp,
+              p.x - p.size,
+              p.y - p.size,
+              p.size * 2,
+              p.size * 2
+            );
+          }
+        }
+        ctx.restore();
+      }
+
+      // 8. 左右から構えられたリアルなプレミアムビール瓶（シャンパンではなくビール瓶！）
+      if (curStage === 'drumroll' || curStage === 'climax') {
+        const isPortrait = width < height;
+        const bottleScale = Math.min(Math.max(width, height) / 920, 1.18);
+        const shakeAmt =
+          curStage === 'drumroll'
+            ? 5.5
+            : nowMs - climaxStartTime < 700
+            ? 3.2
+            : 0.6;
+        const shakeL = {
+          x: Math.sin(nowMs * 0.09) * shakeAmt,
+          y: Math.cos(nowMs * 0.11) * shakeAmt,
+        };
+        const shakeR = {
+          x: Math.cos(nowMs * 0.095) * shakeAmt,
+          y: Math.sin(nowMs * 0.105) * shakeAmt,
+        };
+        const foamPress =
+          curStage === 'drumroll'
+            ? 0.45 + 0.35 * Math.sin(tSec * 10)
+            : 1.0;
+
+        drawRealisticBeerBottle(
+          ctx,
+          width * (isPortrait ? 0.12 : 0.15),
+          height * (isPortrait ? 0.85 : 0.89),
+          isPortrait ? 0.32 : 0.52,
+          bottleScale,
+          shakeL,
+          curStage !== 'climax',
+          foamPress
+        );
+
+        drawRealisticBeerBottle(
+          ctx,
+          width * (isPortrait ? 0.88 : 0.85),
+          height * (isPortrait ? 0.85 : 0.89),
+          isPortrait ? -0.32 : -0.52,
+          bottleScale,
+          shakeR,
+          curStage !== 'climax',
+          foamPress
+        );
+      }
+
+      // 9. 弾け飛んで回転する金属製の王冠（Crown Caps）
+      if (flyingCaps.length > 0) {
+        flyingCaps.forEach((cap) => {
+          cap.x += cap.vx * dt;
+          cap.y += cap.vy * dt;
+          cap.vy += 0.44 * dt;
+          cap.rot += cap.vRot * dt;
+          cap.spin3D += 0.22 * dt;
+
+          if (cap.y < height + 80) {
+            ctx.save();
+            ctx.translate(cap.x, cap.y);
+            ctx.rotate(cap.rot);
+            ctx.scale(1, Math.max(0.22, Math.abs(Math.cos(cap.spin3D))));
+
+            const cg = ctx.createRadialGradient(-5, -5, 2, 0, 0, 18);
+            cg.addColorStop(0, '#ffffff');
+            cg.addColorStop(0.45, '#fde047');
+            cg.addColorStop(1, '#92400e');
+            ctx.fillStyle = cg;
+            ctx.beginPath();
+            for (let i = 0; i < 16; i++) {
+              const a = (i / 16) * Math.PI * 2;
+              const rad = i % 2 === 0 ? 17 : 14.5;
+              if (i === 0) ctx.moveTo(Math.cos(a) * rad, Math.sin(a) * rad);
+              else ctx.lineTo(Math.cos(a) * rad, Math.sin(a) * rad);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+          }
+        });
+      }
+
+      // 10. アナモルフィック・シネマレンズフレア（爆発瞬間の黄金水平フレア）
+      if (curStage === 'climax') {
+        const elapsed = nowMs - climaxStartTime;
+        if (elapsed < 1800) {
+          const flareAlpha = Math.max(0, 1 - elapsed / 1800) * 0.72;
+          ctx.save();
+          ctx.globalCompositeOperation = 'screen';
+          const flareGrad = ctx.createLinearGradient(0, height * 0.36, width, height * 0.36);
+          flareGrad.addColorStop(0, 'rgba(253, 224, 71, 0)');
+          flareGrad.addColorStop(0.5, `rgba(255, 251, 235, ${flareAlpha})`);
+          flareGrad.addColorStop(1, 'rgba(253, 224, 71, 0)');
+          ctx.fillStyle = flareGrad;
+          ctx.fillRect(0, height * 0.36 - 18, width, 36);
+          ctx.restore();
+        }
+      }
+
+      // 11. カメラレンズ表面に付着してゆっくり垂れるビール水滴＆白い泡（実写カメラ効果）
+      if (curStage === 'climax' && lensDroplets.length > 0) {
+        const elapsed = nowMs - climaxStartTime;
+        ctx.save();
+        lensDroplets.forEach((ld) => {
+          if (elapsed < ld.appearDelay) return;
+          ld.alpha += (ld.targetAlpha - ld.alpha) * 0.12 * dt;
+          ld.y += ld.vy * dt;
+
+          ctx.save();
+          ctx.globalAlpha = ld.alpha;
+          if (ld.isFoam && sprites?.foam) {
+            ctx.drawImage(
+              sprites.foam,
+              ld.x - ld.r,
+              ld.y - ld.r,
+              ld.r * 2,
+              ld.r * 1.65
+            );
+          } else {
+            // レンズ上の水滴：上部の屈折暗部＋黄金の透過＋下部のコースティクス集光＋白ハイライト
+            const dropG = ctx.createRadialGradient(
+              ld.x,
+              ld.y + ld.r * 0.32,
+              ld.r * 0.08,
+              ld.x,
+              ld.y,
+              ld.r
+            );
+            dropG.addColorStop(0, 'rgba(255, 253, 230, 0.92)');
+            dropG.addColorStop(0.48, 'rgba(251, 191, 36, 0.45)');
+            dropG.addColorStop(0.85, 'rgba(120, 53, 15, 0.36)');
+            dropG.addColorStop(1, 'rgba(0, 0, 0, 0)');
+            ctx.fillStyle = dropG;
+            ctx.beginPath();
+            ctx.ellipse(ld.x, ld.y, ld.r, ld.r * 1.18, 0, 0, Math.PI * 2);
+            ctx.fill();
+
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+            ctx.beginPath();
+            ctx.ellipse(
+              ld.x - ld.r * 0.28,
+              ld.y - ld.r * 0.34,
+              ld.r * 0.22,
+              ld.r * 0.15,
+              -0.5,
+              0,
+              Math.PI * 2
+            );
+            ctx.fill();
+          }
+          ctx.restore();
+        });
+        ctx.restore();
+      }
+    };
+
+    animId = requestAnimationFrame(renderFrame);
+
+    return () => {
+      if (animId) cancelAnimationFrame(animId);
+      window.removeEventListener('resize', resize);
+    };
+  }, [burstSeed]);
+
+  return (
+    <canvas
+      ref={canvasRef}
+      className="fixed inset-0 w-full h-full pointer-events-none z-0"
+    />
+  );
+};
+
 const GrandFinaleOverlay = ({
   stage,
   isHostView,
@@ -1270,7 +2263,26 @@ const GrandFinaleOverlay = ({
   topWinners,
   dummyBeer,
   onComplete,
+  onReplayShower,
 }) => {
+  const [showClimaxCard, setShowClimaxCard] = useState(false);
+  const [peekVideoOnly, setPeekVideoOnly] = useState(false);
+  const [burstSeed, setBurstSeed] = useState(0);
+
+  useEffect(() => {
+    if (stage === 'climax') {
+      setShowClimaxCard(false);
+      setPeekVideoOnly(false);
+      // 最初の620msは王冠が弾け飛ぶフルスクリーン「ビールかけ」実写風映像を邪魔せず見せ、直後に順位カードを登場させる
+      const timer = setTimeout(() => {
+        setShowClimaxCard(true);
+      }, 620);
+      return () => clearTimeout(timer);
+    }
+    setShowClimaxCard(false);
+    setPeekVideoOnly(false);
+  }, [stage]);
+
   if (!stage || stage === 'idle' || stage === 'done') return null;
 
   const isFirst = !isHostView && myResult?.rank === 1;
@@ -1280,59 +2292,91 @@ const GrandFinaleOverlay = ({
       ? getPersonalizedComment(myResult)
       : null;
 
+  const handleReburstBeer = () => {
+    setBurstSeed((s) => s + 1);
+    if (onReplayShower) onReplayShower();
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/95 sm:backdrop-blur-lg overflow-hidden">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950 overflow-hidden select-none">
+      {/* フルスクリーン60fps リアル生ビール注ぎ＆優勝ビールかけ映像エンジン */}
+      <RealisticBeerCinemaCanvas
+        stage={stage}
+        isMagicMode={isMagic}
+        burstSeed={burstSeed}
+      />
+
+      {/* 映画・テレビ特番のような上下シネマスコープ・レターボックス陰影 */}
+      <div className="fixed top-0 inset-x-0 h-10 sm:h-14 bg-gradient-to-b from-black/80 via-black/35 to-transparent pointer-events-none z-10" />
+      <div className="fixed bottom-0 inset-x-0 h-12 sm:h-16 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none z-10" />
+
       {stage === 'climax' && (
-        <>
-          <div
-            className="fixed inset-0 pointer-events-none bg-yellow-200 z-50"
-            style={{ animation: 'flashBang 0.85s ease-out forwards' }}
-          />
-          <GoldenSunburst
-            colorClass={
-              isMagic
-                ? 'from-purple-500/45 via-fuchsia-500/20 to-transparent'
-                : 'from-yellow-300/45 via-amber-500/20 to-transparent'
-            }
-          />
-        </>
+        <div
+          className="fixed inset-0 pointer-events-none bg-amber-100 z-20"
+          style={{ animation: 'flashBang 0.85s ease-out forwards' }}
+        />
+      )}
+
+      {/* クライマックス時：ビールかけ再噴射＆映像鑑賞トグルコントロール */}
+      {stage === 'climax' && (
+        <div className="fixed top-3.5 right-3.5 z-50 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={handleReburstBeer}
+            className="px-3 py-1.5 rounded-full bg-amber-950/80 hover:bg-amber-900 text-yellow-300 border border-yellow-300/60 backdrop-blur-md font-black text-xs shadow-lg flex items-center gap-1.5 transition"
+          >
+            <Beer className="w-3.5 h-3.5" />
+            <span>ビールかけ再噴射！</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setPeekVideoOnly((v) => !v)}
+            className="px-3 py-1.5 rounded-full bg-black/65 hover:bg-black/85 text-amber-100 border border-amber-300/40 backdrop-blur-md font-bold text-xs shadow-lg flex items-center gap-1 transition"
+          >
+            <Eye className="w-3.5 h-3.5" />
+            <span>{peekVideoOnly ? '順位カードを表示' : '映像だけ見る'}</span>
+          </button>
+        </div>
       )}
 
       {stage === 'intro' && (
         <div
-          className="relative z-10 text-center space-y-6 max-w-xl px-4"
-          style={{ animation: 'slamDown 0.45s ease-out forwards' }}
+          className="relative z-30 text-center space-y-5 max-w-2xl px-5 py-7 rounded-3xl bg-black/35 backdrop-blur-sm border border-amber-300/25 shadow-[0_20px_70px_rgba(0,0,0,0.75)]"
+          style={{ animation: 'slamDown 0.5s ease-out forwards' }}
         >
-          <div className="inline-block px-5 py-2 rounded-full bg-rose-600 text-white font-black text-sm tracking-widest uppercase shadow-[0_0_30px_rgba(225,29,72,0.8)] animate-pulse">
-            ⚡ ALL 5 CUPS REVEALED ⚡
+          <div className="inline-flex items-center gap-2 px-5 py-1.5 rounded-full bg-gradient-to-r from-amber-500 via-yellow-300 to-amber-500 text-amber-950 font-black text-xs sm:text-sm tracking-[0.22em] uppercase shadow-[0_0_30px_rgba(251,191,36,0.7)]">
+            <Sparkles className="w-4 h-4" />
+            <span>ALL {TOTAL_CUPS} CUPS REVEALED</span>
           </div>
-          <h2 className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-yellow-200 to-amber-500 leading-tight drop-shadow">
-            全5杯の正解発表が終了！！
+          <h2 className="text-4xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-yellow-100 to-amber-400 leading-tight drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)]">
+            全{TOTAL_CUPS}杯の正解発表が終了
           </h2>
-          <p className="text-xl sm:text-2xl font-black text-amber-300">
-            これより…運命の最終順位を発表します！！
+          <p className="text-lg sm:text-2xl font-black text-amber-200 tracking-wider drop-shadow-[0_2px_12px_rgba(0,0,0,0.95)]">
+            祝杯のビールを注いでいます…運命の最終順位発表へ！！
           </p>
         </div>
       )}
 
       {stage === 'drumroll' && (
         <div
-          className="relative z-10 text-center space-y-6 max-w-xl px-4"
-          style={{ animation: 'shakeHard 0.13s infinite' }}
+          className="relative z-30 text-center space-y-5 max-w-2xl px-6 py-7 rounded-3xl bg-stone-950/45 backdrop-blur-md border-2 border-yellow-300/45 shadow-[0_0_90px_rgba(251,191,36,0.45)]"
+          style={{ animation: 'shakeHard 0.14s infinite' }}
         >
-          <div className="text-7xl sm:text-8xl">🥁🍻🥁</div>
-          <h2 className="text-3xl sm:text-5xl font-black text-yellow-300 drop-shadow-[0_0_25px_rgba(253,224,71,0.9)] leading-tight">
+          <div className="inline-block px-4 py-1 rounded-full bg-amber-400/20 border border-yellow-300/60 text-yellow-200 font-black text-xs tracking-[0.25em] uppercase">
+            GOLDEN DRAFT POURING &amp; BOTTLE READY
+          </div>
+          <h2 className="text-3xl sm:text-5xl font-black text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.95)] leading-tight">
             {isHostView
               ? '栄光の「初代ビール王」に輝くのは……！？'
               : `${myResult?.nickname || 'あなた'} さんの最終順位は……！？`}
           </h2>
-          <div className="text-lg sm:text-2xl font-black text-white tracking-[0.3em] animate-pulse">
-            ドドドドドドドドド……！！
+          <div className="text-base sm:text-xl font-black text-yellow-300 tracking-[0.25em] animate-pulse drop-shadow">
+            ビールかけの王冠オープンまで… 3・2・1…！！
           </div>
         </div>
       )}
 
-      {stage === 'climax' && (
+      {stage === 'climax' && showClimaxCard && !peekVideoOnly && (
         <div
           className="relative z-40 w-full max-w-xl text-center"
           style={{
@@ -1340,102 +2384,102 @@ const GrandFinaleOverlay = ({
           }}
         >
           {isHostView ? (
-            <div className="rounded-3xl p-7 sm:p-9 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-amber-950 border-4 border-white shadow-[0_0_100px_rgba(251,191,36,0.95)] space-y-5">
-              <div className="w-24 h-24 mx-auto rounded-full bg-white flex items-center justify-center shadow-2xl border-4 border-yellow-300 animate-bounce">
-                <Crown className="w-14 h-14 text-amber-600 fill-amber-400" />
+            <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-amber-950/75 via-stone-950/80 to-amber-950/85 backdrop-blur-md text-amber-50 border-2 border-yellow-300/85 shadow-[0_0_100px_rgba(251,191,36,0.75)] space-y-5">
+              <div className="w-20 h-20 mx-auto rounded-full bg-gradient-to-br from-yellow-200 via-amber-400 to-amber-600 flex items-center justify-center shadow-[0_0_40px_rgba(253,224,71,0.8)] border-2 border-white">
+                <Crown className="w-11 h-11 text-amber-950 fill-yellow-100" />
               </div>
-              <div className="text-sm font-black tracking-widest uppercase bg-amber-950 text-yellow-300 inline-block px-4 py-1 rounded-full">
-                🏆 GRAND CHAMPION 🏆
+              <div className="text-xs font-black tracking-[0.25em] uppercase bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-300 text-amber-950 inline-block px-4 py-1 rounded-full shadow">
+                🏆 GRAND BEER CHAMPION 🏆
               </div>
-              <h2 className="text-3xl sm:text-5xl font-black text-amber-950 leading-tight">
+              <h2 className="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-yellow-200 to-amber-400 leading-tight drop-shadow">
                 栄光の第1位は…
                 <br />
                 {topWinners.map((w) => `「${w.nickname}」`).join(' ＆ ')} さん！！
               </h2>
-              <div className="text-2xl font-black bg-white/90 rounded-2xl py-3 px-4 shadow-inner">
-                驚異の 5問中 {topWinners[0]?.correctCount ?? 0}問正解！！🍻
+              <div className="text-xl sm:text-2xl font-black bg-gradient-to-r from-yellow-300/90 via-amber-200/95 to-yellow-300/90 text-amber-950 rounded-2xl py-3 px-4 shadow-inner border border-white">
+                驚異の {TOTAL_CUPS}問中 {topWinners[0]?.correctCount ?? 0}問正解！！祝勝ビールかけ！！🍻
               </div>
               {dummyBeer && (
-                <div className="text-xs sm:text-sm font-black bg-purple-950 text-purple-100 rounded-xl p-3 border border-purple-400">
+                <div className="text-xs sm:text-sm font-black bg-purple-950/85 text-purple-100 rounded-xl p-3 border border-purple-400/70">
                   👻 注がれていなかった幻のダミービール：「{dummyBeer}」
                 </div>
               )}
               <button
                 type="button"
                 onClick={onComplete}
-                className="w-full py-4 rounded-2xl bg-amber-950 hover:bg-stone-900 text-yellow-300 font-black text-lg shadow-xl transition"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-300 hover:from-yellow-200 hover:to-amber-300 text-amber-950 font-black text-lg shadow-2xl transition"
               >
                 全体ランキング一覧へ進む 🎉
               </button>
             </div>
           ) : isFirst ? (
-            <div className="rounded-3xl p-7 sm:p-9 bg-gradient-to-b from-yellow-200 via-amber-400 to-amber-600 text-amber-950 border-4 border-white shadow-[0_0_120px_rgba(253,224,71,1)] space-y-5">
+            <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-amber-950/70 via-stone-950/78 to-amber-950/85 backdrop-blur-md text-amber-50 border-2 border-yellow-200 shadow-[0_0_120px_rgba(253,224,71,0.85)] space-y-5">
               <div className="flex justify-center items-center gap-3">
-                <Star className="w-10 h-10 text-white fill-white animate-spin" />
-                <div className="w-28 h-28 rounded-full bg-gradient-to-br from-white to-yellow-200 flex items-center justify-center shadow-2xl border-4 border-amber-500 animate-bounce">
-                  <Trophy className="w-16 h-16 text-amber-600 fill-amber-400" />
+                <Star className="w-8 h-8 text-yellow-300 fill-yellow-200 animate-pulse" />
+                <div className="w-24 h-24 rounded-full bg-gradient-to-br from-white via-yellow-200 to-amber-500 flex items-center justify-center shadow-[0_0_50px_rgba(253,224,71,0.95)] border-2 border-white">
+                  <Trophy className="w-14 h-14 text-amber-950 fill-yellow-200" />
                 </div>
-                <Star className="w-10 h-10 text-white fill-white animate-spin" />
+                <Star className="w-8 h-8 text-yellow-300 fill-yellow-200 animate-pulse" />
               </div>
 
-              <div className="inline-block px-5 py-1.5 rounded-full bg-amber-950 text-yellow-300 font-black text-xs sm:text-sm tracking-widest shadow-lg">
-                👑 LEGENDARY BEER GOD 👑
+              <div className="inline-block px-5 py-1 rounded-full bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-300 text-amber-950 font-black text-xs sm:text-sm tracking-[0.22em] shadow-lg">
+                👑 LEGENDARY BEER MEISTER 👑
               </div>
 
-              <h2 className="text-5xl sm:text-6xl font-black text-amber-950 tracking-tight drop-shadow">
+              <h2 className="text-5xl sm:text-6xl font-black text-transparent bg-clip-text bg-gradient-to-b from-white via-yellow-200 to-amber-400 tracking-tight drop-shadow">
                 祝・第 1 位！！
               </h2>
 
-              <div className="bg-white/95 rounded-2xl p-4 border-2 border-yellow-300 shadow-inner">
-                <div className="text-xs font-black text-amber-700">
-                  圧倒的じゃないか…！！
+              <div className="bg-gradient-to-r from-yellow-300/95 via-amber-100/95 to-yellow-300/95 rounded-2xl p-4 border-2 border-white shadow-inner text-amber-950">
+                <div className="text-xs font-black text-amber-800">
+                  圧倒的じゃないか…！！最高峰の祝勝ビールかけ！！
                 </div>
                 <div className="text-3xl sm:text-4xl font-black text-amber-950 mt-1">
-                  5問中 {myResult.correctCount}問 大正解！！
+                  {TOTAL_CUPS}問中 {myResult.correctCount}問 大正解！！
                 </div>
               </div>
 
-              <p className="text-sm sm:text-base font-black bg-amber-950 text-yellow-200 rounded-2xl p-4 leading-relaxed shadow-lg">
-                🎉 会場がどよめく「伝説の神の舌」降臨！！ 🎉
+              <p className="text-sm sm:text-base font-black bg-black/50 text-yellow-100 border border-yellow-300/40 rounded-2xl p-4 leading-relaxed shadow-lg">
+                🎉 黄金のビールシャワーが降り注ぐ「伝説の神の舌」降臨！！ 🎉
                 <br />
-                今夜の主役は間違いなくあなたです！胸を張って勝利の美酒を飲み干してください🍻✨
+                今夜の主役は間違いなくあなたです！極上の勝利の美酒を飲み干してください🍻✨
               </p>
 
               <button
                 type="button"
                 onClick={onComplete}
-                className="w-full py-4 rounded-2xl bg-amber-950 hover:bg-stone-900 text-yellow-300 font-black text-lg shadow-2xl transition"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-yellow-300 via-amber-400 to-yellow-300 hover:from-yellow-200 hover:to-amber-300 text-amber-950 font-black text-lg shadow-2xl transition"
               >
                 結果シートをじっくり見る 👑
               </button>
             </div>
           ) : isMagic ? (
-            <div className="rounded-3xl p-7 sm:p-9 bg-gradient-to-b from-purple-900 via-indigo-950 to-stone-950 text-amber-50 border-4 border-purple-300 shadow-[0_0_100px_rgba(192,132,252,0.95)] space-y-5">
-              <div className="w-24 h-24 mx-auto rounded-full bg-purple-500/30 border-4 border-purple-300 flex items-center justify-center text-5xl shadow-[0_0_40px_rgba(192,132,252,0.8)] animate-bounce">
+            <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-purple-950/78 via-indigo-950/82 to-stone-950/88 backdrop-blur-md text-amber-50 border-2 border-purple-300 shadow-[0_0_100px_rgba(192,132,252,0.85)] space-y-5">
+              <div className="w-20 h-20 mx-auto rounded-full bg-purple-500/35 border-2 border-purple-200 flex items-center justify-center text-4xl shadow-[0_0_40px_rgba(192,132,252,0.8)]">
                 🔮
               </div>
 
-              <div className="inline-block px-4 py-1 rounded-full bg-purple-300 text-purple-950 font-black text-xs sm:text-sm tracking-widest">
+              <div className="inline-block px-4 py-1 rounded-full bg-purple-200 text-purple-950 font-black text-xs sm:text-sm tracking-widest">
                 ✨ SPECIAL HIDDEN AWARD ✨
               </div>
 
               <div className="space-y-1">
-                <div className="text-3xl sm:text-4xl font-black text-white">
+                <div className="text-3xl sm:text-4xl font-black text-white drop-shadow">
                   第 {myResult.rank} 位（{myResult.correctCount}問正解）
                 </div>
-                <div className="text-xl sm:text-2xl font-black text-purple-300">
-                  しかし…奇跡が起きました！！
+                <div className="text-xl sm:text-2xl font-black text-purple-200">
+                  しかし…黄金の泡の中に奇跡が起きました！！
                 </div>
               </div>
 
-              <div className="rounded-2xl p-5 bg-purple-950/90 border-2 border-amber-300 text-left space-y-2 shadow-xl">
+              <div className="rounded-2xl p-5 bg-black/55 border border-amber-300/80 text-left space-y-2 shadow-xl">
                 <div className="text-xs font-black text-amber-300">
                   👻 特別称号『幻のテイスター』授与！！
                 </div>
                 <p className="text-lg sm:text-xl font-black text-yellow-300 leading-snug">
                   {commentObj?.mainComment}
                 </p>
-                <p className="text-xs font-bold text-purple-200 leading-relaxed">
+                <p className="text-xs font-bold text-purple-100 leading-relaxed">
                   {commentObj?.subComment}
                 </p>
               </div>
@@ -1443,20 +2487,20 @@ const GrandFinaleOverlay = ({
               <button
                 type="button"
                 onClick={onComplete}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-400 to-amber-300 hover:from-purple-300 hover:to-amber-200 text-purple-950 font-black text-lg shadow-xl transition"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-purple-300 via-amber-200 to-amber-300 hover:from-purple-200 hover:to-amber-200 text-purple-950 font-black text-lg shadow-xl transition"
               >
                 結果シートを確認する ✨
               </button>
             </div>
           ) : (
-            <div className="rounded-3xl p-7 sm:p-8 bg-gradient-to-b from-amber-50 via-amber-100 to-amber-200 text-amber-950 border-4 border-amber-400 shadow-[0_0_80px_rgba(245,158,11,0.7)] space-y-5">
-              <div className="text-6xl">🍻</div>
-              <div className="inline-block px-4 py-1 rounded-full bg-amber-950 text-amber-300 font-black text-xs tracking-widest">
-                FINAL RESULT
+            <div className="rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-stone-950/75 via-amber-950/80 to-stone-950/88 backdrop-blur-md text-amber-50 border-2 border-amber-300/80 shadow-[0_0_85px_rgba(245,158,11,0.65)] space-y-5">
+              <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-400/25 border border-amber-300/60 text-yellow-200 font-black text-xs tracking-[0.22em]">
+                <Beer className="w-4 h-4" />
+                <span>FINAL RESULT &amp; CHEERS</span>
               </div>
 
               <div
-                className="py-3 px-6 rounded-2xl bg-white border-4 border-amber-500 shadow-lg inline-block"
+                className="py-3 px-7 rounded-2xl bg-gradient-to-r from-yellow-300 via-amber-200 to-yellow-300 border-2 border-white shadow-xl inline-block text-amber-950"
                 style={{
                   animation:
                     'stampSlam 0.5s cubic-bezier(0.18, 1.4, 0.36, 1) forwards',
@@ -1465,20 +2509,20 @@ const GrandFinaleOverlay = ({
                 <div className="text-4xl sm:text-5xl font-black text-amber-950">
                   第 {myResult?.rank ?? '-'} 位！！
                 </div>
-                <div className="text-lg font-black text-amber-700 mt-1">
-                  5問中 {myResult?.correctCount ?? 0}問正解！
+                <div className="text-lg font-black text-amber-800 mt-1">
+                  {TOTAL_CUPS}問中 {myResult?.correctCount ?? 0}問正解！
                 </div>
               </div>
 
               {commentObj && (
-                <div className="rounded-2xl p-4 bg-amber-950 text-amber-50 border-2 border-amber-400 text-left space-y-1.5 shadow-lg">
+                <div className="rounded-2xl p-4 bg-black/55 text-amber-50 border border-amber-400/65 text-left space-y-1.5 shadow-lg">
                   <span className="inline-block px-2.5 py-0.5 rounded-full bg-amber-400 text-amber-950 font-black text-xs">
                     {commentObj.badge}
                   </span>
                   <p className="text-base sm:text-lg font-black text-yellow-300 leading-snug">
                     {commentObj.mainComment}
                   </p>
-                  <p className="text-xs text-amber-200/90 font-bold">
+                  <p className="text-xs text-amber-100/90 font-bold">
                     {commentObj.subComment}
                   </p>
                 </div>
@@ -1487,7 +2531,7 @@ const GrandFinaleOverlay = ({
               <button
                 type="button"
                 onClick={onComplete}
-                className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-lg shadow-xl transition"
+                className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-300 to-amber-400 hover:from-amber-300 hover:to-yellow-200 text-amber-950 font-black text-lg shadow-xl transition"
               >
                 結果シートを確認する 🍺
               </button>
@@ -1503,7 +2547,6 @@ const GrandFinaleOverlay = ({
 // メインアプリケーション
 // ==========================================
 export default function App() {
-  // GitHub Pages等でTailwindビルド設定が未構成でも自動的にデザインを適用するフォールバック
   useEffect(() => {
     if (typeof document === 'undefined') return;
     const probe = document.createElement('div');
@@ -1524,7 +2567,6 @@ export default function App() {
     }
   }, []);
 
-  // Firebase インスタンス管理（プレビュー環境でも外部GitHub Pages環境でも動作）
   const initialFb = useMemo(() => resolveInitialFirebaseConfig(), []);
   const [activeFirebaseConfig, setActiveFirebaseConfig] = useState(
     initialFb.config
@@ -1580,14 +2622,10 @@ export default function App() {
   const [toastMsg, setToastMsg] = useState(null);
 
   const [setupStep, setSetupStep] = useState(1);
-  const [sixBeers, setSixBeers] = useState([...DEFAULT_BEERS]);
-  const [hostCupSelections, setHostCupSelections] = useState({
-    A: DEFAULT_BEERS[0],
-    B: DEFAULT_BEERS[1],
-    C: DEFAULT_BEERS[2],
-    D: DEFAULT_BEERS[3],
-    E: DEFAULT_BEERS[4],
-  });
+  const [candidateBeers, setCandidateBeers] = useState([...DEFAULT_BEERS]);
+  const [hostCupSelections, setHostCupSelections] = useState(() =>
+    makeDefaultHostSelections(DEFAULT_BEERS)
+  );
   const [isCreatingRoom, setIsCreatingRoom] = useState(false);
 
   const [isSandboxEnv, setIsSandboxEnv] = useState(false);
@@ -1598,45 +2636,10 @@ export default function App() {
   const [showUrlConfig, setShowUrlConfig] = useState(false);
   const [showQrZoomModal, setShowQrZoomModal] = useState(false);
 
-  // 司会者PCでF5リロードしても同じタブとして認識できるよう sessionStorage に保持
   const tabSessionIdRef = useRef(
-    (() => {
-      try {
-        const key = 'beer_party_tab_session_id_v1';
-        const saved = window.sessionStorage.getItem(key);
-        if (saved) return saved;
-        const created = `tab_${Date.now().toString(36)}_${Math.random()
-          .toString(36)
-          .slice(2, 7)}`;
-        window.sessionStorage.setItem(key, created);
-        return created;
-      } catch (e) {
-        return `tab_${Date.now().toString(36)}_${Math.random()
-          .toString(36)
-          .slice(2, 7)}`;
-      }
-    })()
+    `tab_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
   );
   const hostedRoomCodeRef = useRef('');
-
-  // 画面のどこかを最初の一回タップした瞬間にスマホのWeb Audioロックを解除する
-  useEffect(() => {
-    const handleFirstInteraction = () => unlockAudioContext();
-    window.addEventListener('pointerdown', handleFirstInteraction, {
-      once: true,
-      passive: true,
-    });
-    window.addEventListener('touchend', handleFirstInteraction, {
-      once: true,
-      passive: true,
-    });
-    window.addEventListener('keydown', handleFirstInteraction, { once: true });
-    return () => {
-      window.removeEventListener('pointerdown', handleFirstInteraction);
-      window.removeEventListener('touchend', handleFirstInteraction);
-      window.removeEventListener('keydown', handleFirstInteraction);
-    };
-  }, []);
 
   const [initialRoutingLoading, setInitialRoutingLoading] = useState(
     Boolean(activeFirebaseConfig)
@@ -1661,13 +2664,7 @@ export default function App() {
   const [playerResultTab, setPlayerResultTab] = useState('both');
 
   const [nicknameInput, setNicknameInput] = useState('');
-  const [playerChoices, setPlayerChoices] = useState({
-    A: '',
-    B: '',
-    C: '',
-    D: '',
-    E: '',
-  });
+  const [playerChoices, setPlayerChoices] = useState(() => makeEmptyCupMap());
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [isEditingSubmitted, setIsEditingSubmitted] = useState(false);
   const [playerSubmitError, setPlayerSubmitError] = useState('');
@@ -1704,6 +2701,7 @@ export default function App() {
   const prevRevealedCountRef = useRef(0);
   const prevRevealedMapRef = useRef({});
   const lastProcessedRevealIdRef = useRef(null);
+  const pendingHostRevealIdRef = useRef(null);
   const isInitialSnapshotRef = useRef(true);
   const revealTimerRef = useRef(null);
   const prevStatusRef = useRef('');
@@ -1743,49 +2741,40 @@ export default function App() {
     });
   };
 
-  // カップ発表カットインのシーケンス（revealIdで厳密に世代管理し連続発表での競合を防止）
   const startCupRevealSequence = (cupLabel, beerName, revealId) => {
     if (!cupLabel || !beerName) return;
-    const effectiveId = revealId || `${cupLabel}_${beerName}`;
-    if (lastProcessedRevealIdRef.current === effectiveId) return;
-    lastProcessedRevealIdRef.current = effectiveId;
+    if (revealId && lastProcessedRevealIdRef.current === revealId) return;
+    if (revealId) {
+      lastProcessedRevealIdRef.current = revealId;
+    }
 
     if (revealTimerRef.current) {
       clearTimeout(revealTimerRef.current);
-      revealTimerRef.current = null;
     }
 
     setCupCutIn({
       phase: 'rolling',
       cupLabel,
       beerName,
-      revealId: effectiveId,
     });
     playSoundEffect('drumroll', soundEnabledRef.current);
 
     revealTimerRef.current = setTimeout(() => {
-      setCupCutIn((prev) => {
-        if (!prev || prev.revealId !== effectiveId) return prev;
-        return {
-          ...prev,
-          phase: 'revealed',
-          cupLabel,
-          beerName,
-        };
+      setCupCutIn({
+        phase: 'revealed',
+        cupLabel,
+        beerName,
       });
-      setRevealingCup((prevCup) => (prevCup === cupLabel ? null : prevCup));
+      setRevealingCup(null);
       revealTimerRef.current = null;
     }, 1350);
   };
 
   useEffect(() => {
     if (!cupCutIn || cupCutIn.phase !== 'rolling') return;
-    const targetId = cupCutIn.revealId;
     const safetyTimer = setTimeout(() => {
       setCupCutIn((prev) => {
-        if (!prev || prev.phase !== 'rolling' || prev.revealId !== targetId) {
-          return prev;
-        }
+        if (!prev || prev.phase !== 'rolling') return prev;
         const resolvedBeer =
           prev.beerName || roomData?.revealedAnswers?.[prev.cupLabel] || '';
         return resolvedBeer
@@ -1793,7 +2782,7 @@ export default function App() {
           : null;
       });
       setRevealingCup(null);
-    }, 2400);
+    }, 2300);
     return () => clearTimeout(safetyTimer);
   }, [cupCutIn, roomData]);
 
@@ -1812,19 +2801,21 @@ export default function App() {
 
     const t1 = setTimeout(() => {
       setFinaleStage('drumroll');
-    }, 1100);
+      playSoundEffect('beer_pour_build', soundEnabledRef.current);
+    }, 1150);
 
     const t2 = setTimeout(() => {
       setFinaleStage('climax');
+      playSoundEffect('beer_pop_shower', soundEnabledRef.current);
       if (options.isMagicOnly) {
         playSoundEffect('magic', soundEnabledRef.current);
       } else {
         playSoundEffect('fanfare', soundEnabledRef.current);
         if (options.showConfetti !== false) {
-          startConfettiWithFadeOut(3500, 2200);
+          startConfettiWithFadeOut(4200, 2200);
         }
       }
-    }, 2650);
+    }, 2850);
 
     finaleTimersRef.current = [t1, t2];
   };
@@ -1844,7 +2835,6 @@ export default function App() {
     }, 3500);
   };
 
-  // Firebase 認証初期化（匿名認証が未有効な外部FirebaseでもテストモードFirestoreへフォールバック接続可能）
   useEffect(() => {
     if (!auth) {
       setAuthLoading(false);
@@ -2139,20 +3129,14 @@ export default function App() {
     }
   };
 
-  // フィナーレ演出の「参加者データ到着待ち」フラグ
-  const [pendingFinaleKey, setPendingFinaleKey] = useState(null);
-  const [participantsLoaded, setParticipantsLoaded] = useState(false);
-
-  // ルーム情報 & 参加者一覧のリアルタイム同期（スリープ復帰・通信遅延でも発表を取りこぼさない堅牢版）
   useEffect(() => {
     if (!authUser || !db || !roomCode) return;
 
     isInitialSnapshotRef.current = true;
     prevRevealedMapRef.current = {};
     prevRevealedCountRef.current = 0;
-    setParticipantsLoaded(false);
-    setPendingFinaleKey(null);
-
+    lastProcessedRevealIdRef.current = null;
+    pendingHostRevealIdRef.current = null;
     if (revealTimerRef.current) {
       clearTimeout(revealTimerRef.current);
       revealTimerRef.current = null;
@@ -2171,49 +3155,45 @@ export default function App() {
     const unsubRoom = onSnapshot(
       roomDocRef,
       (snap) => {
-        if (!snap.exists()) {
-          setRoomData(null);
-          return;
-        }
+        if (snap.exists()) {
+          const data = snap.data();
+          setRoomData(data);
 
-        const data = snap.data();
-        setRoomData(data);
+          const newMap = data.revealedAnswers || {};
+          const oldMap = prevRevealedMapRef.current || {};
+          const latestRev = data.latestReveal || null;
 
-        const isFirstSnap = isInitialSnapshotRef.current;
-        isInitialSnapshotRef.current = false;
+          if (isInitialSnapshotRef.current) {
+            isInitialSnapshotRef.current = false;
+            prevRevealedMapRef.current = { ...newMap };
+            prevRevealedCountRef.current = Object.keys(newMap).length;
+            lastProcessedRevealIdRef.current = latestRev?.id || null;
+            prevStatusRef.current = data.status || '';
+            return;
+          }
 
-        const now = Date.now();
-        const newMap = data.revealedAnswers || {};
-        const oldMap = prevRevealedMapRef.current || {};
-        const latestRev = data.latestReveal || null;
-
-        // 1. カップA〜Eの個別正解発表検知
-        if (data.status === 'revealing') {
-          if (latestRev?.id) {
-            const alreadyPlayed = hasPlayedRoomEvent(roomCode, latestRev.id);
-            const ageMs = latestRev.timestamp ? now - latestRev.timestamp : 0;
-
-            if (!alreadyPlayed) {
-              markPlayedRoomEvent(roomCode, latestRev.id);
-              // 初回接続時は「直近20秒以内の発表（スリープ復帰・一時切断など）」のみ再生し、
-              // だいぶ前に終わった発表への途中入室時はカットインをスキップする
-              if (!isFirstSnap || (latestRev.timestamp && ageMs < 20000)) {
-                startCupRevealSequence(
-                  latestRev.cup,
-                  latestRev.beer,
-                  latestRev.id
-                );
-              }
+          if (
+            data.status === 'revealing' &&
+            latestRev?.id &&
+            latestRev.id !== lastProcessedRevealIdRef.current
+          ) {
+            if (latestRev.id !== pendingHostRevealIdRef.current) {
+              startCupRevealSequence(
+                latestRev.cup,
+                latestRev.beer,
+                latestRev.id
+              );
             }
-          } else if (!isFirstSnap) {
-            // latestReveal フィールドがない場合のフォールバック検知
+          } else if (data.status === 'revealing') {
             const newlyAddedCup = CUP_LABELS.find(
               (c) => newMap[c] && !oldMap[c]
             );
-            if (newlyAddedCup) {
+            if (
+              newlyAddedCup &&
+              Object.keys(oldMap).length < Object.keys(newMap).length
+            ) {
               const fallbackId = `fallback_${newlyAddedCup}_${Object.keys(newMap).length}`;
-              if (!hasPlayedRoomEvent(roomCode, fallbackId)) {
-                markPlayedRoomEvent(roomCode, fallbackId);
+              if (pendingHostRevealIdRef.current === null) {
                 startCupRevealSequence(
                   newlyAddedCup,
                   newMap[newlyAddedCup],
@@ -2222,32 +3202,21 @@ export default function App() {
               }
             }
           }
-        }
 
-        prevRevealedMapRef.current = { ...newMap };
-        prevRevealedCountRef.current = Object.keys(newMap).length;
+          prevRevealedMapRef.current = { ...newMap };
+          prevRevealedCountRef.current = Object.keys(newMap).length;
 
-        // 2. 最終ランキング発表（finished）検知
-        if (data.status === 'finished') {
-          const finaleEventKey = `finale_${data.finishedAt || 'v1'}`;
-          const alreadyPlayedFinale = hasPlayedRoomEvent(
-            roomCode,
-            finaleEventKey
-          );
-          const finaleAgeMs = data.finishedAt ? now - data.finishedAt : 0;
-
-          if (!alreadyPlayedFinale) {
-            // 初回接続で、かつ発表から45秒以上経っている過去ルームを開いた場合はスキップ
-            if (isFirstSnap && data.finishedAt && finaleAgeMs > 45000) {
-              markPlayedRoomEvent(roomCode, finaleEventKey);
-            } else {
-              // 参加者データの計算が整い次第すぐ発火させるためキューに入れる
-              setPendingFinaleKey(finaleEventKey);
-            }
+          if (
+            data.status === 'finished' &&
+            prevStatusRef.current &&
+            prevStatusRef.current !== 'finished'
+          ) {
+            triggerGrandFinaleSequence();
           }
+          prevStatusRef.current = data.status || '';
+        } else {
+          setRoomData(null);
         }
-
-        prevStatusRef.current = data.status || '';
       },
       (err) => {
         console.error('Room snapshot error:', err);
@@ -2272,11 +3241,9 @@ export default function App() {
         });
         list.sort((a, b) => (a.joinedAt || 0) - (b.joinedAt || 0));
         setParticipants(list);
-        setParticipantsLoaded(true);
       },
       (err) => {
         console.error('Participants snapshot error:', err);
-        setParticipantsLoaded(true);
       }
     );
 
@@ -2315,28 +3282,32 @@ export default function App() {
   }, [authUser, db, roomCode, viewMode]);
 
   const setupValidation = useMemo(() => {
-    const trimmedBeers = sixBeers.map((b) => b.trim());
+    const trimmedBeers = candidateBeers.map((b) => b.trim());
     const hasEmptyName = trimmedBeers.some((b) => !b);
     const uniqueBeerNames = new Set(trimmedBeers);
-    const hasDuplicateBeerName = uniqueBeerNames.size !== 6;
+    const hasDuplicateBeerName = uniqueBeerNames.size !== trimmedBeers.length;
 
     const selectedValues = CUP_LABELS.map((c) => hostCupSelections[c]);
     const hasEmptyCup = selectedValues.some(
       (v) => !v || !trimmedBeers.includes(v)
     );
     const uniqueSelectedCups = new Set(selectedValues);
-    const hasDuplicateCup = uniqueSelectedCups.size !== 5;
+    const hasDuplicateCup = uniqueSelectedCups.size !== TOTAL_CUPS;
 
-    const dummyBeer =
+    const dummyBeers =
       !hasDuplicateCup && !hasEmptyCup
-        ? trimmedBeers.find((b) => !uniqueSelectedCups.has(b))
-        : null;
+        ? trimmedBeers.filter((b) => !uniqueSelectedCups.has(b))
+        : [];
+    const dummyBeer = dummyBeers.length > 0 ? dummyBeers.join('・') : null;
 
     return {
       trimmedBeers,
       hasEmptyName,
       hasDuplicateBeerName,
-      isStep1Valid: !hasEmptyName && !hasDuplicateBeerName,
+      isStep1Valid:
+        trimmedBeers.length >= TOTAL_CUPS + 1 &&
+        !hasEmptyName &&
+        !hasDuplicateBeerName,
       hasEmptyCup,
       hasDuplicateCup,
       isStep2Valid:
@@ -2344,16 +3315,17 @@ export default function App() {
         !hasDuplicateBeerName &&
         !hasEmptyCup &&
         !hasDuplicateCup &&
-        Boolean(dummyBeer),
+        dummyBeers.length >= 1,
       dummyBeer,
+      dummyBeers,
     };
-  }, [sixBeers, hostCupSelections]);
+  }, [candidateBeers, hostCupSelections]);
 
   const handleBeerNameChange = (index, newName) => {
-    const oldName = sixBeers[index];
-    const updated = [...sixBeers];
+    const oldName = candidateBeers[index];
+    const updated = [...candidateBeers];
     updated[index] = newName;
-    setSixBeers(updated);
+    setCandidateBeers(updated);
 
     setHostCupSelections((prev) => {
       const next = { ...prev };
@@ -2366,9 +3338,30 @@ export default function App() {
     });
   };
 
+  // 候補数を5種類（標準）または6種類に切り替えるヘルパー
+  const handleChangeCandidateCount = (targetCount) => {
+    if (targetCount === candidateBeers.length) return;
+    if (targetCount === 5) {
+      const next5 = candidateBeers.slice(0, 5);
+      setCandidateBeers(next5);
+      setHostCupSelections(makeDefaultHostSelections(next5));
+    } else if (targetCount === 6) {
+      const unusedPreset =
+        PLANNED_BEER_PRESETS.find((p) => !candidateBeers.includes(p)) ||
+        'アサヒゼロ';
+      const next6 = [...candidateBeers.slice(0, 5), unusedPreset];
+      setCandidateBeers(next6);
+    }
+  };
+
+  // 未使用の予定銘柄（アサヒゼロ等）を空いている枠や末尾とワンタップ入れ替え
+  const unusedPlannedBeers = useMemo(() => {
+    const currentSet = new Set(candidateBeers.map((b) => b.trim()));
+    return PLANNED_BEER_PRESETS.filter((p) => !currentSet.has(p));
+  }, [candidateBeers]);
+
   const handleCreateRoom = async () => {
     if (!authUser || !db || !setupValidation.isStep2Valid) return;
-    unlockAudioContext();
     setIsCreatingRoom(true);
 
     try {
@@ -2391,6 +3384,7 @@ export default function App() {
         roomCode: code,
         trueAnswers: cleanAnswers,
         dummyBeer: setupValidation.dummyBeer,
+        dummyBeers: setupValidation.dummyBeers,
         createdAt: Date.now(),
       });
 
@@ -2441,12 +3435,13 @@ export default function App() {
         roomCode: code,
         trueAnswers: cleanAnswers,
         dummyBeer: setupValidation.dummyBeer,
+        dummyBeers: setupValidation.dummyBeers,
       });
       prevRevealedCountRef.current = 0;
       prevRevealedMapRef.current = {};
       lastProcessedRevealIdRef.current = null;
+      pendingHostRevealIdRef.current = null;
       prevStatusRef.current = 'waiting';
-      setPendingFinaleKey(null);
       setFinaleStage('idle');
       setConfettiPhase('hidden');
       setCupCutIn(null);
@@ -2473,22 +3468,30 @@ export default function App() {
       return;
 
     const trueAns = secretAnswersData.trueAnswers;
-    const dummy = secretAnswersData.dummyBeer;
-    const beers = roomData.beers;
+    const firstDummy =
+      secretAnswersData.dummyBeers?.[0] ||
+      (secretAnswersData.dummyBeer
+        ? secretAnswersData.dummyBeer.split('・')[0]
+        : null) ||
+      roomData.beers?.[roomData.beers.length - 1];
 
     const demoTemplates = [
       {
         name: 'ビール王タロウ（全問正解デモ）',
-        makeAnswers: () => ({ ...trueAns }),
+        makeAnswers: () => ({
+          A: trueAns.A,
+          B: trueAns.B,
+          C: trueAns.C,
+          D: trueAns.D,
+        }),
       },
       {
         name: '魔法の舌ハナコ（幻ビール選択デモ）',
         makeAnswers: () => ({
           A: trueAns.A,
-          B: dummy || beers[5],
+          B: firstDummy,
           C: trueAns.C,
-          D: trueAns.E,
-          E: trueAns.D,
+          D: trueAns.B,
         }),
       },
       {
@@ -2496,9 +3499,8 @@ export default function App() {
         makeAnswers: () => ({
           A: trueAns.A,
           B: trueAns.B,
-          C: trueAns.C,
-          D: trueAns.E,
-          E: trueAns.D,
+          C: trueAns.D,
+          D: trueAns.C,
         }),
       },
     ];
@@ -2541,7 +3543,6 @@ export default function App() {
 
   const handleStartRevealPhase = async () => {
     if (!authUser || !db || !roomCode) return;
-    unlockAudioContext();
     try {
       const roomRef = doc(
         db,
@@ -2589,9 +3590,6 @@ export default function App() {
     const correctBeer = secretAnswersData.trueAnswers[cupLabel];
     if (!correctBeer) return;
 
-    unlockAudioContext();
-    setRevealingCup(cupLabel);
-
     const roomRef = doc(
       db,
       'artifacts',
@@ -2602,20 +3600,32 @@ export default function App() {
       roomCode
     );
 
+    setRevealingCup(cupLabel);
+
     const currentRevealedOrder = roomData?.revealedOrder || [];
+    const currentRevealedAnswers = {
+      ...(prevRevealedMapRef.current || {}),
+      ...(roomData?.revealedAnswers || {}),
+    };
+
     const nextOrder = currentRevealedOrder.includes(cupLabel)
       ? currentRevealedOrder
       : [...currentRevealedOrder, cupLabel];
 
+    const nextAnswers = {
+      ...currentRevealedAnswers,
+      [cupLabel]: correctBeer,
+    };
+
     const revealId = `${cupLabel}_${Date.now()}`;
+    pendingHostRevealIdRef.current = revealId;
 
     try {
-      // Firestore SDKのローカル即時反映により、updateDoc直後に司会者自身のonSnapshotも発火する
-      await updateDoc(roomRef, {
+      const writePromise = updateDoc(roomRef, {
         status: 'revealing',
         rollingCup: null,
         revealedOrder: nextOrder,
-        [`revealedAnswers.${cupLabel}`]: correctBeer,
+        revealedAnswers: nextAnswers,
         latestReveal: {
           id: revealId,
           cup: cupLabel,
@@ -2623,9 +3633,20 @@ export default function App() {
           timestamp: Date.now(),
         },
       });
+
+      await Promise.race([
+        writePromise,
+        new Promise((resolve) => setTimeout(resolve, 380)),
+      ]);
+
+      pendingHostRevealIdRef.current = null;
+      startCupRevealSequence(cupLabel, correctBeer, revealId);
+
+      await writePromise;
     } catch (err) {
+      pendingHostRevealIdRef.current = null;
       console.error('Reveal cup error:', err);
-      showToast('発表の通信に失敗しました。電波状況をご確認ください。', 'error');
+      showToast('発表の通信に失敗しました', 'error');
       setCupCutIn(null);
       setRevealingCup(null);
     }
@@ -2633,9 +3654,6 @@ export default function App() {
 
   const handlePublishFinalRanking = async () => {
     if (!authUser || !db || !roomCode || !secretAnswersData) return;
-    unlockAudioContext();
-    const finishedTimestamp = Date.now();
-
     try {
       const roomRef = doc(
         db,
@@ -2648,12 +3666,12 @@ export default function App() {
       );
       await updateDoc(roomRef, {
         status: 'finished',
-        finishedAt: finishedTimestamp,
         rollingCup: null,
         revealedOrder: [...CUP_LABELS],
         revealedAnswers: secretAnswersData.trueAnswers,
         allTrueAnswers: secretAnswersData.trueAnswers,
         dummyBeer: secretAnswersData.dummyBeer,
+        dummyBeers: secretAnswersData.dummyBeers || [],
       });
       await setDoc(
         doc(
@@ -2669,7 +3687,7 @@ export default function App() {
           roomCode,
           hostId: authUser.uid,
           status: 'finished',
-          updatedAt: finishedTimestamp,
+          updatedAt: Date.now(),
         },
         { merge: true }
       );
@@ -2685,7 +3703,6 @@ export default function App() {
 
   const handleRegisterNickname = async (e) => {
     if (e) e.preventDefault();
-    unlockAudioContext();
     if (!authUser || !db || !roomCode) return;
     const trimmed = nicknameInput.trim();
     if (!trimmed) {
@@ -2711,11 +3728,11 @@ export default function App() {
         joinedAt: Date.now(),
       });
       setNicknameInput('');
-      setPlayerChoices({ A: '', B: '', C: '', D: '', E: '' });
+      setPlayerChoices(makeEmptyCupMap());
       setPlayerSubmitError('');
       setIsEditingSubmitted(false);
       showToast(
-        `${trimmed}さん、ようこそ！5杯のビールを予想しましょう🍺`,
+        `${trimmed}さん、ようこそ！${TOTAL_CUPS}杯のビールを予想しましょう🍺`,
         'success'
       );
     } catch (err) {
@@ -2725,7 +3742,6 @@ export default function App() {
   };
 
   const handleSubmitPlayerAnswers = async () => {
-    unlockAudioContext();
     if (!authUser || !db || !roomCode || !currentParticipant) return;
     if (roomData?.status !== 'waiting') {
       showToast('すでに回答が締め切られています！', 'error');
@@ -2746,7 +3762,7 @@ export default function App() {
       const dupText = playerDuplicateInfo.duplicateGroups
         .map((g) => `「${g.beer}」（カップ${g.cups.join('・')}）`)
         .join('、');
-      const msg = `回答がかぶっています！${dupText} が重複しています。カップA〜Eにはそれぞれ異なる5種類のビールを選んでください。`;
+      const msg = `回答がかぶっています！${dupText} が重複しています。カップA〜Dにはそれぞれ異なる4種類のビールを選んでください。`;
       setPlayerSubmitError(msg);
       playSoundEffect('error', soundEnabledRef.current);
       showToast(
@@ -2800,7 +3816,7 @@ export default function App() {
     setSimulatedProfiles((prev) => [...prev, newProfile]);
     setActiveActorId(simId);
     setNicknameInput('');
-    setPlayerChoices({ A: '', B: '', C: '', D: '', E: '' });
+    setPlayerChoices(makeEmptyCupMap());
     setPlayerSubmitError('');
     setIsEditingSubmitted(false);
     setViewMode('player');
@@ -2808,8 +3824,14 @@ export default function App() {
     showToast(`「${newProfile.label}」のスマホ画面に切り替えました`, 'info');
   };
 
-  const copyToClipboard = async (text, type = 'url') => {
-    const onCopied = () => {
+  const copyToClipboard = (text, type = 'url') => {
+    try {
+      const temp = document.createElement('textarea');
+      temp.value = text;
+      document.body.appendChild(temp);
+      temp.select();
+      document.execCommand('copy');
+      document.body.removeChild(temp);
       setCopiedType(type);
       setTimeout(() => setCopiedType(''), 2200);
       showToast(
@@ -2820,26 +3842,6 @@ export default function App() {
           : '招待URLをコピーしました！',
         'success'
       );
-    };
-
-    try {
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        await navigator.clipboard.writeText(text);
-        onCopied();
-        return;
-      }
-    } catch (e) {
-      // fallback below
-    }
-
-    try {
-      const temp = document.createElement('textarea');
-      temp.value = text;
-      document.body.appendChild(temp);
-      temp.select();
-      document.execCommand('copy');
-      document.body.removeChild(temp);
-      onCopied();
     } catch (e) {
       showToast('コピーできませんでした', 'error');
     }
@@ -2851,7 +3853,7 @@ export default function App() {
       secretAnswersData?.trueAnswers ||
       roomData?.revealedAnswers;
     if (!answersSource || !roomData?.beers) {
-      return { rankedParticipants: [], dummyBeer: null };
+      return { rankedParticipants: [], dummyBeer: null, dummyBeers: [] };
     }
     return calculateRankingsAndResults(
       participants,
@@ -2859,6 +3861,11 @@ export default function App() {
       roomData.beers
     );
   }, [participants, roomData, secretAnswersData]);
+
+  const dummyBeerSet = useMemo(
+    () => new Set(finalRankingInfo.dummyBeers || []),
+    [finalRankingInfo.dummyBeers]
+  );
 
   const myFinalResult = useMemo(() => {
     return (
@@ -2885,11 +3892,8 @@ export default function App() {
     };
   }, [cupCutIn, viewMode, currentParticipant, participants]);
 
-  // カットイン結果表示時の効果音と安全な自動クローズ（revealId一致チェック付き）
   useEffect(() => {
     if (!enrichedCupCutIn || enrichedCupCutIn.phase !== 'revealed') return;
-    const targetRevealId = enrichedCupCutIn.revealId;
-
     if (enrichedCupCutIn.isPlayerView) {
       playSoundEffect(
         enrichedCupCutIn.isCorrect ? 'correct' : 'wrong',
@@ -2898,58 +3902,15 @@ export default function App() {
     } else {
       playSoundEffect('correct', soundEnabledRef.current);
     }
-
     const timer = setTimeout(() => {
-      setCupCutIn((prev) =>
-        prev?.phase === 'revealed' && prev?.revealId === targetRevealId
-          ? null
-          : prev
-      );
+      setCupCutIn((prev) => (prev?.phase === 'revealed' ? null : prev));
     }, 3600);
     return () => clearTimeout(timer);
   }, [
     enrichedCupCutIn?.phase,
-    enrichedCupCutIn?.revealId,
+    enrichedCupCutIn?.cupLabel,
     enrichedCupCutIn?.isPlayerView,
     enrichedCupCutIn?.isCorrect,
-  ]);
-
-  // 参加者リスト（participants）とルームデータ（finished）の両方が揃ってからフィナーレを発火
-  useEffect(() => {
-    if (
-      !pendingFinaleKey ||
-      !participantsLoaded ||
-      !roomData ||
-      roomData.status !== 'finished'
-    ) {
-      return;
-    }
-    if (hasPlayedRoomEvent(roomCode, pendingFinaleKey)) {
-      setPendingFinaleKey(null);
-      return;
-    }
-
-    markPlayedRoomEvent(roomCode, pendingFinaleKey);
-    setPendingFinaleKey(null);
-
-    if (viewMode === 'player' && myFinalResult) {
-      triggerGrandFinaleSequence({
-        isMagicOnly: myFinalResult.rank !== 1 && myFinalResult.pickedDummy,
-        showConfetti: myFinalResult.rank === 1,
-      });
-    } else {
-      triggerGrandFinaleSequence({
-        isMagicOnly: false,
-        showConfetti: viewMode === 'host_room',
-      });
-    }
-  }, [
-    pendingFinaleKey,
-    participantsLoaded,
-    roomData,
-    roomCode,
-    viewMode,
-    myFinalResult,
   ]);
 
   const lastCelebratedActorRef = useRef('');
@@ -2975,7 +3936,7 @@ export default function App() {
     cupCutIn?.phase === 'rolling' ? cupCutIn.cupLabel : null;
   const visibleRevealedCount = useMemo(() => {
     return Object.keys(roomData?.revealedAnswers || {}).filter(
-      (k) => k !== activeRollingCup
+      (k) => CUP_LABELS.includes(k) && k !== activeRollingCup
     ).length;
   }, [roomData?.revealedAnswers, activeRollingCup]);
 
@@ -3050,9 +4011,18 @@ export default function App() {
     )}`;
   }, [inviteUrl]);
 
-  const isHeavyOverlayOpen =
-    Boolean(cupCutIn) ||
-    (finaleStage !== 'idle' && finaleStage !== 'done');
+  const fbPlaceholder = useMemo(
+    () =>
+      [
+        'const firebaseConfig = {',
+        '  apiKey: "AIza...",',
+        '  authDomain: "xxx.firebaseapp.com",',
+        '  projectId: "xxx",',
+        '  appId: "1:..."',
+        '};',
+      ].join(NL),
+    []
+  );
 
   if (!activeFirebaseConfig) {
     return (
@@ -3112,9 +4082,7 @@ export default function App() {
               rows={6}
               value={fbConfigInputText}
               onChange={(e) => setFbConfigInputText(e.target.value)}
-              placeholder={
-                'const firebaseConfig = {\n  apiKey: "AIza...",\n  authDomain: "xxx.firebaseapp.com",\n  projectId: "xxx",\n  appId: "1:..."\n};'
-              }
+              placeholder={fbPlaceholder}
               className="w-full p-3.5 rounded-2xl bg-white border-2 border-amber-400 focus:border-amber-600 text-xs font-mono text-amber-950 focus:outline-none shadow-inner"
             />
 
@@ -3202,7 +4170,7 @@ export default function App() {
         }
       `}</style>
 
-      <BeerBubblesBackground paused={isHeavyOverlayOpen} />
+      <BeerBubblesBackground />
 
       <CupRevealCutInModal
         cutIn={enrichedCupCutIn}
@@ -3217,6 +4185,9 @@ export default function App() {
           (p) => p.rank === 1
         )}
         dummyBeer={finalRankingInfo.dummyBeer}
+        onReplayShower={() =>
+          playSoundEffect('beer_pop_shower', soundEnabledRef.current)
+        }
         onComplete={() => {
           setFinaleStage('done');
           fadeOutConfettiSoon();
@@ -3224,6 +4195,7 @@ export default function App() {
       />
 
       {confettiPhase !== 'hidden' &&
+        (finaleStage === 'done' || finaleStage === 'idle') &&
         ((viewMode === 'player' && myFinalResult?.rank === 1) ||
           viewMode === 'host_room') && (
           <VictoryConfetti fading={confettiPhase === 'fading'} />
@@ -3268,10 +4240,7 @@ export default function App() {
             </button>
 
             <button
-              onClick={() => {
-                unlockAudioContext();
-                setSoundEnabled((s) => !s);
-              }}
+              onClick={() => setSoundEnabled((s) => !s)}
               className="p-2 rounded-xl bg-white/80 hover:bg-white text-amber-900 border border-amber-300 transition"
             >
               {soundEnabled ? (
@@ -3374,7 +4343,6 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      unlockAudioContext();
                       setRoomCode(activeRoomMeta.roomCode);
                       if (activeRoomMeta.hostId === authUser?.uid) {
                         setViewMode('host_room');
@@ -3397,7 +4365,7 @@ export default function App() {
             <div className="bg-gradient-to-br from-amber-500/20 via-amber-400/10 to-amber-900/40 border-2 border-amber-400/40 rounded-3xl p-6 sm:p-9 text-center shadow-2xl backdrop-blur-sm relative overflow-hidden">
               <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold mb-3">
                 <PartyPopper className="w-4 h-4 text-amber-300" />
-                <span>6種から注がれた5杯を当てろ！幻の1本に要注意！</span>
+                <span>5種から注がれた4杯を当てろ！幻の1本に要注意！</span>
               </div>
               <h2 className="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-300 to-amber-400 leading-tight mb-3">
                 みんなで盛り上がる！
@@ -3405,9 +4373,9 @@ export default function App() {
                 ききビール大会
               </h2>
               <p className="text-amber-100/85 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-                司会者が5杯の正解を設定すると<strong>招待QRコード</strong>
-                が表示されます。
-                参加者はスマホのカメラでQRコードを読み取るだけで、すぐに入室・回答できます！
+                司会者が4杯（カップA〜D）の正解を設定すると
+                <strong>招待QRコード</strong>
+                が表示されます。参加者はスマホのカメラでQRコードを読み取るだけで、すぐに入室・回答できます！
               </p>
             </div>
 
@@ -3425,15 +4393,14 @@ export default function App() {
                   司会者として大会を開く
                 </h3>
                 <p className="text-sm text-amber-900/80 leading-relaxed">
-                  6種類のビール候補と、カップ A〜E
-                  に注いだ5種類の正解を設定すると、すぐに参加用QRコードが表示されます。
+                  5種類のビール候補と、カップ A〜D
+                  に注いだ4種類の正解を設定すると、すぐに参加用QRコードが表示されます。
                 </p>
               </div>
 
               <div className="w-full md:w-auto shrink-0 space-y-2.5">
                 <button
                   onClick={() => {
-                    unlockAudioContext();
                     manualModeSelectedRef.current = true;
                     setSetupStep(1);
                     setViewMode('host_setup');
@@ -3535,7 +4502,7 @@ export default function App() {
                       : 'bg-amber-200 text-amber-800'
                   }`}
                 >
-                  1. 6種のビール設定
+                  1. {candidateBeers.length}種のビール設定
                 </span>
                 <span className="text-amber-400">→</span>
                 <span
@@ -3545,27 +4512,54 @@ export default function App() {
                       : 'bg-amber-200 text-amber-800'
                   }`}
                 >
-                  2. 5杯の正解入力
+                  2. 4杯の正解入力
                 </span>
               </div>
             </div>
 
             {setupStep === 1 && (
               <div className="space-y-6">
-                <div>
-                  <span className="text-xs font-extrabold text-amber-700 bg-amber-200 px-2.5 py-1 rounded-full">
-                    STEP 1 / 2
-                  </span>
-                  <h2 className="text-2xl font-black mt-2">
-                    候補となる6種類のビールを設定
-                  </h2>
-                  <p className="text-sm text-amber-800 mt-1">
-                    定番6種がセットされています。実際に用意した銘柄に合わせて自由に名前を書き換えられます。
-                  </p>
+                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                  <div>
+                    <span className="text-xs font-extrabold text-amber-700 bg-amber-200 px-2.5 py-1 rounded-full">
+                      STEP 1 / 2
+                    </span>
+                    <h2 className="text-2xl font-black mt-2">
+                      候補となる{candidateBeers.length}種類のビールを設定
+                    </h2>
+                    <p className="text-sm text-amber-800 mt-1">
+                      予定銘柄がセットされています。当日のラインナップに合わせて自由に編集・入れ替えできます。
+                    </p>
+                  </div>
+
+                  <div className="inline-flex rounded-xl bg-amber-200/80 p-1 shrink-0 self-start sm:self-auto">
+                    <button
+                      type="button"
+                      onClick={() => handleChangeCandidateCount(5)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-black transition ${
+                        candidateBeers.length === 5
+                          ? 'bg-amber-600 text-white shadow'
+                          : 'text-amber-900 hover:bg-amber-300/60'
+                      }`}
+                    >
+                      5種類（標準）
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => handleChangeCandidateCount(6)}
+                      className={`px-3 py-1.5 rounded-lg text-xs font-black transition ${
+                        candidateBeers.length === 6
+                          ? 'bg-amber-600 text-white shadow'
+                          : 'text-amber-900 hover:bg-amber-300/60'
+                      }`}
+                    >
+                      6種類すべて入れる
+                    </button>
+                  </div>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {sixBeers.map((beer, idx) => (
+                  {candidateBeers.map((beer, idx) => (
                     <div
                       key={idx}
                       className="bg-white rounded-2xl p-3.5 border-2 border-amber-200 focus-within:border-amber-500 shadow-sm transition"
@@ -3589,22 +4583,43 @@ export default function App() {
                   ))}
                 </div>
 
+                {unusedPlannedBeers.length > 0 && (
+                  <div className="p-3.5 rounded-2xl bg-amber-100/90 border border-amber-300 space-y-2">
+                    <div className="text-xs font-extrabold text-amber-900">
+                      💡 予定リストの控え銘柄（押すとNo.{candidateBeers.length}と入れ替え、または「6種類すべて入れる」で追加可能）：
+                    </div>
+                    <div className="flex flex-wrap gap-2">
+                      {unusedPlannedBeers.map((presetName) => (
+                        <button
+                          key={presetName}
+                          type="button"
+                          onClick={() =>
+                            handleBeerNameChange(
+                              candidateBeers.length - 1,
+                              presetName
+                            )
+                          }
+                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-200 border border-amber-400 text-amber-950 text-xs font-black shadow-sm transition"
+                        >
+                          ⇄ 「{presetName}」をNo.{candidateBeers.length}に入れる
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 <div className="flex justify-end">
                   <button
                     type="button"
                     onClick={() => {
-                      setSixBeers([...DEFAULT_BEERS]);
-                      setHostCupSelections({
-                        A: DEFAULT_BEERS[0],
-                        B: DEFAULT_BEERS[1],
-                        C: DEFAULT_BEERS[2],
-                        D: DEFAULT_BEERS[3],
-                        E: DEFAULT_BEERS[4],
-                      });
+                      setCandidateBeers([...DEFAULT_BEERS]);
+                      setHostCupSelections(
+                        makeDefaultHostSelections(DEFAULT_BEERS)
+                      );
                     }}
                     className="text-xs font-bold text-amber-700 hover:text-amber-900 underline"
                   >
-                    定番6種類の初期値に戻す
+                    予定5種類の初期値に戻す
                   </button>
                 </div>
 
@@ -3612,7 +4627,7 @@ export default function App() {
                   <div className="p-3.5 rounded-2xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-2">
                     <AlertCircle className="w-4 h-4 shrink-0" />
                     <span>
-                      6種類すべてのビール名を入力し、同じ名前が重複しないようにしてください。
+                      すべてのビール名を入力し、同じ名前が重複しないようにしてください。
                     </span>
                   </div>
                 )}
@@ -3625,19 +4640,15 @@ export default function App() {
                       (c) => hostCupSelections[c]
                     );
                     if (currentVals.some((v) => !validSet.has(v))) {
-                      setHostCupSelections({
-                        A: setupValidation.trimmedBeers[0],
-                        B: setupValidation.trimmedBeers[1],
-                        C: setupValidation.trimmedBeers[2],
-                        D: setupValidation.trimmedBeers[3],
-                        E: setupValidation.trimmedBeers[4],
-                      });
+                      setHostCupSelections(
+                        makeDefaultHostSelections(setupValidation.trimmedBeers)
+                      );
                     }
                     setSetupStep(2);
                   }}
                   className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-500 disabled:opacity-40 text-white font-black text-base shadow-lg transition flex items-center justify-center gap-2"
                 >
-                  <span>次へ：カップA〜Eの正解を設定する</span>
+                  <span>次へ：カップA〜Dの正解を設定する</span>
                   <ArrowRight className="w-5 h-5" />
                 </button>
               </div>
@@ -3650,10 +4661,10 @@ export default function App() {
                     STEP 2 / 2 （回答者には秘密！）
                   </span>
                   <h2 className="text-2xl font-black mt-2">
-                    カップ A〜E に注いだ5種類（正解）を選択
+                    カップ A〜D に注いだ4種類（正解）を選択
                   </h2>
                   <p className="text-sm text-amber-800 mt-1">
-                    それぞれ異なる5種類のビールを選んでください。選ばれなかった残り1種類が「注がれていない幻のダミービール」になります！
+                    それぞれ異なる4種類のビールを選んでください。選ばれなかった残りのビールが「注がれていない幻のダミービール」になります！
                   </p>
                 </div>
 
@@ -3661,24 +4672,15 @@ export default function App() {
                   <button
                     type="button"
                     onClick={() => {
-                      // Fisher-Yates シャッフルで偏りなくランダム割り当て
-                      const shuffled = [...setupValidation.trimmedBeers];
-                      for (let i = shuffled.length - 1; i > 0; i--) {
-                        const j = Math.floor(Math.random() * (i + 1));
-                        [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
-                      }
-                      setHostCupSelections({
-                        A: shuffled[0],
-                        B: shuffled[1],
-                        C: shuffled[2],
-                        D: shuffled[3],
-                        E: shuffled[4],
-                      });
+                      const shuffled = [...setupValidation.trimmedBeers].sort(
+                        () => Math.random() - 0.5
+                      );
+                      setHostCupSelections(makeDefaultHostSelections(shuffled));
                     }}
                     className="px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 transition"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
-                    ランダムに5杯を割り当てる
+                    ランダムに4杯を割り当てる
                   </button>
                 </div>
 
@@ -3743,7 +4745,7 @@ export default function App() {
                     </div>
                     <div>
                       <div className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
-                        注がれていないダミー（幻の1本）
+                        注がれていないダミー（幻のビール）
                       </div>
                       <div className="text-lg sm:text-xl font-black text-amber-300 mt-0.5">
                         {setupValidation.dummyBeer}
@@ -3757,8 +4759,8 @@ export default function App() {
                   <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-900 text-sm font-bold flex items-center gap-2.5">
                     <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
                     <span>
-                      カップ A〜E
-                      には重複なしで5種類の異なるビールを選択してください。
+                      カップ A〜D
+                      には重複なしで4種類の異なるビールを選択してください。
                     </span>
                   </div>
                 )}
@@ -4144,7 +5146,7 @@ export default function App() {
                         発表済み
                       </span>
                       <div className="text-2xl font-black text-amber-950">
-                        {visibleRevealedCount} / 5 杯
+                        {visibleRevealedCount} / {TOTAL_CUPS} 杯
                       </div>
                     </div>
                   </div>
@@ -4277,17 +5279,17 @@ export default function App() {
                     })}
                   </div>
 
-                  {visibleRevealedCount === 5 && !activeRollingCup && (
+                  {visibleRevealedCount === TOTAL_CUPS && !activeRollingCup && (
                     <div className="pt-4 border-t-2 border-amber-300 space-y-3">
                       <div className="p-4 rounded-2xl bg-purple-950 text-amber-100 flex items-center justify-between flex-wrap gap-2">
                         <div className="text-sm font-bold">
-                          ✨ 注がれていなかった幻の1本：
+                          ✨ 注がれていなかった幻のビール：
                           <strong className="text-amber-300 text-base ml-1">
                             {secretAnswersData?.dummyBeer}
                           </strong>
                         </div>
                         <span className="text-xs text-purple-200">
-                          全5杯の正解が出揃いました！
+                          全{TOTAL_CUPS}杯の正解が出揃いました！
                         </span>
                       </div>
 
@@ -4314,10 +5316,7 @@ export default function App() {
                     </div>
                     <button
                       type="button"
-                      onClick={() => {
-                        unlockAudioContext();
-                        triggerGrandFinaleSequence();
-                      }}
+                      onClick={() => triggerGrandFinaleSequence()}
                       className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950 hover:bg-stone-800 text-yellow-300 font-black text-xs shadow transition"
                     >
                       <PartyPopper className="w-3.5 h-3.5" />
@@ -4332,16 +5331,16 @@ export default function App() {
                 <div className="rounded-2xl bg-amber-100/90 border-2 border-amber-300 p-4 space-y-3">
                   <div className="flex items-center justify-between flex-wrap gap-2">
                     <span className="text-xs font-black text-amber-900 uppercase tracking-wider">
-                      🍺 今回の正解ラインナップ（カップ A〜E）
+                      🍺 今回の正解ラインナップ（カップ A〜D）
                     </span>
                     {finalRankingInfo.dummyBeer && (
                       <span className="text-xs font-black text-purple-900 bg-purple-200/90 border border-purple-400 px-3 py-1 rounded-full">
-                        👻 注がれていなかった幻の1本：
+                        👻 注がれていなかった幻のビール：
                         {finalRankingInfo.dummyBeer}
                       </span>
                     )}
                   </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                     {CUP_LABELS.map((cup) => {
                       const truth =
                         roomData.allTrueAnswers?.[cup] ||
@@ -4446,9 +5445,7 @@ export default function App() {
                                     const ans = p.answers?.[cup];
                                     const truth = truthMap[cup];
                                     const ok = ans && truth && ans === truth;
-                                    const isDummy =
-                                      finalRankingInfo.dummyBeer &&
-                                      ans === finalRankingInfo.dummyBeer;
+                                    const isDummy = ans && dummyBeerSet.has(ans);
                                     return (
                                       <span
                                         key={cup}
@@ -4478,7 +5475,7 @@ export default function App() {
                                 正解数
                               </span>
                               <span className="text-2xl font-black text-amber-950">
-                                5問中 {p.correctCount}問正解
+                                {TOTAL_CUPS}問中 {p.correctCount}問正解
                               </span>
                             </div>
                           </div>
@@ -4515,14 +5512,12 @@ export default function App() {
                               )}
                             </div>
 
-                            <div className="grid grid-cols-1 sm:grid-cols-5 gap-2">
+                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
                               {CUP_LABELS.map((cup) => {
                                 const ans = p.answers?.[cup];
                                 const truth = truthMap[cup];
                                 const ok = ans && truth && ans === truth;
-                                const isDummy =
-                                  finalRankingInfo.dummyBeer &&
-                                  ans === finalRankingInfo.dummyBeer;
+                                const isDummy = ans && dummyBeerSet.has(ans);
                                 return (
                                   <div
                                     key={cup}
@@ -4671,7 +5666,7 @@ export default function App() {
                     <h2 className="text-xl sm:text-2xl font-black">
                       {currentParticipant.submitted
                         ? '予想を修正中...'
-                        : '5杯のビールを予想しよう！'}
+                        : `${TOTAL_CUPS}杯のビールを予想しよう！`}
                     </h2>
                   </div>
                   <span className="px-3 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
@@ -4680,10 +5675,11 @@ export default function App() {
                 </div>
 
                 <div className="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-xs text-amber-950 font-bold leading-relaxed">
-                  💡 候補は <strong>6種類のビール</strong> ですが、カップ A〜E
-                  に注がれているのは{' '}
+                  💡 候補は{' '}
+                  <strong>{roomData.beers?.length || 5}種類のビール</strong>{' '}
+                  ですが、カップ A〜D に注がれているのは{' '}
                   <strong className="text-rose-700 underline">
-                    すべて異なる5種類だけ
+                    すべて異なる{TOTAL_CUPS}種類だけ
                   </strong>{' '}
                   です！（同じビールを2つのカップで選ぶことはできません）
                 </div>
@@ -4756,7 +5752,6 @@ export default function App() {
                                 key={beerName}
                                 type="button"
                                 onClick={() => {
-                                  unlockAudioContext();
                                   setPlayerSubmitError('');
                                   setPlayerChoices((prev) => ({
                                     ...prev,
@@ -4897,15 +5892,14 @@ export default function App() {
 
                       <button
                         type="button"
-                        onClick={() => {
-                          unlockAudioContext();
+                        onClick={() =>
                           triggerGrandFinaleSequence({
                             isMagicOnly:
                               myFinalResult.rank !== 1 &&
                               myFinalResult.pickedDummy,
                             showConfetti: myFinalResult.rank === 1,
-                          });
-                        }}
+                          })
+                        }
                         className="w-full py-2 px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-yellow-300 font-black text-xs border border-yellow-300/40 flex items-center justify-center gap-1.5 transition"
                       >
                         <PartyPopper className="w-4 h-4" />
@@ -4941,7 +5935,7 @@ export default function App() {
                               あなたの最終スコア
                             </div>
                             <div className="text-3xl sm:text-4xl font-black text-amber-950 mt-0.5">
-                              5問中 {myFinalResult.correctCount}問正解！
+                              {TOTAL_CUPS}問中 {myFinalResult.correctCount}問正解！
                             </div>
                           </div>
 
@@ -4965,7 +5959,7 @@ export default function App() {
                                   第 {myFinalResult.rank} 位
                                 </div>
                                 <div className="text-xl font-black text-amber-800">
-                                  5問中 {myFinalResult.correctCount}問正解！
+                                  {TOTAL_CUPS}問中 {myFinalResult.correctCount}問正解！
                                 </div>
                               </div>
 
@@ -5041,7 +6035,6 @@ export default function App() {
                                 B: currentParticipant.answers?.B || '',
                                 C: currentParticipant.answers?.C || '',
                                 D: currentParticipant.answers?.D || '',
-                                E: currentParticipant.answers?.E || '',
                               });
                               setPlayerSubmitError('');
                               setIsEditingSubmitted(true);
@@ -5053,7 +6046,7 @@ export default function App() {
                           </button>
                         )}
                         <div className="px-3 py-1.5 rounded-xl bg-amber-200 text-amber-950 font-black text-xs">
-                          公開済み: {visibleRevealedCount} / 5
+                          公開済み: {visibleRevealedCount} / {TOTAL_CUPS}
                         </div>
                       </div>
                     </div>
@@ -5067,8 +6060,8 @@ export default function App() {
                         const isCorrect = isRevealed && myAns === revealedTruth;
                         const isDummyPick =
                           roomData.status === 'finished' &&
-                          roomData.dummyBeer &&
-                          myAns === roomData.dummyBeer;
+                          Boolean(myAns) &&
+                          dummyBeerSet.has(myAns);
 
                         return (
                           <div
@@ -5150,15 +6143,16 @@ export default function App() {
                       })}
                     </div>
 
-                    {roomData.status === 'finished' && roomData.dummyBeer && (
-                      <div className="p-3.5 rounded-2xl bg-purple-100 border border-purple-300 text-purple-950 text-xs font-bold text-center">
-                        👻 今回どのカップにも注がれていなかった1本は
-                        <strong className="mx-1 text-purple-900 underline">
-                          「{roomData.dummyBeer}」
-                        </strong>
-                        でした！
-                      </div>
-                    )}
+                    {roomData.status === 'finished' &&
+                      finalRankingInfo.dummyBeer && (
+                        <div className="p-3.5 rounded-2xl bg-purple-100 border border-purple-300 text-purple-950 text-xs font-bold text-center">
+                          👻 今回どのカップにも注がれていなかったビールは
+                          <strong className="mx-1 text-purple-900 underline">
+                            「{finalRankingInfo.dummyBeer}」
+                          </strong>
+                          でした！
+                        </div>
+                      )}
                   </div>
                 )}
 
@@ -5257,8 +6251,7 @@ export default function App() {
                                           const ok =
                                             ans && truth && ans === truth;
                                           const isDummy =
-                                            roomData.dummyBeer &&
-                                            ans === roomData.dummyBeer;
+                                            ans && dummyBeerSet.has(ans);
                                           return (
                                             <span
                                               key={cup}
@@ -5281,7 +6274,7 @@ export default function App() {
 
                                   <div className="text-right shrink-0">
                                     <div className="text-base sm:text-lg font-black text-amber-950">
-                                      {p.correctCount}/5問
+                                      {p.correctCount}/{TOTAL_CUPS}問
                                     </div>
                                     <div className="text-[10px] font-extrabold text-amber-700 underline">
                                       {isExpanded ? '▲閉じる' : '▼回答内訳'}
@@ -5303,8 +6296,7 @@ export default function App() {
                                       const truth = truthMap[cup];
                                       const ok = ans && truth && ans === truth;
                                       const isDummy =
-                                        roomData.dummyBeer &&
-                                        ans === roomData.dummyBeer;
+                                        ans && dummyBeerSet.has(ans);
                                       return (
                                         <div
                                           key={cup}
