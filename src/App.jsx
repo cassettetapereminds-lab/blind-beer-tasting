@@ -5555,4 +5555,1066 @@ export default function App() {
 
                       <button
                         onClick={handlePublishFinalRanking}
-                        className="w-full py
+                        className="w-full py-5 px-6 rounded-3xl bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 hover:from-yellow-300 hover:to-amber-400 text-amber-950 font-black text-xl shadow-2xl transition transform hover:scale-[1.01] flex items-center justify-center gap-3"
+                      >
+                        <Trophy className="w-7 h-7" />
+                        <span>最終ランキング＆特別コメントを一斉発表！</span>
+                      </button>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {roomData.status === 'finished' && (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-400 space-y-6">
+                <div className="text-center space-y-2">
+                  <div className="flex items-center justify-center gap-2 flex-wrap">
+                    <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-300 text-amber-950 font-black text-xs">
+                      <Trophy className="w-4 h-4" />
+                      <span>FINAL RANKING &amp; DETAILS</span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => triggerGrandFinaleSequence()}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950 hover:bg-stone-800 text-yellow-300 font-black text-xs shadow transition"
+                    >
+                      <PartyPopper className="w-3.5 h-3.5" />
+                      <span>ド派手な結果発表エフェクトをもう一度再生！</span>
+                    </button>
+                  </div>
+                  <h2 className="text-3xl sm:text-4xl font-black text-amber-950">
+                    ききビール大会 最終結果！
+                  </h2>
+                </div>
+
+                <div className="rounded-2xl bg-amber-100/90 border-2 border-amber-300 p-4 space-y-3">
+                  <div className="flex items-center justify-between flex-wrap gap-2">
+                    <span className="text-xs font-black text-amber-900 uppercase tracking-wider">
+                      🍺 今回の正解ラインナップ（カップ A〜D）
+                    </span>
+                    {finalRankingInfo.dummyBeer && (
+                      <span className="text-xs font-black text-purple-900 bg-purple-200/90 border border-purple-400 px-3 py-1 rounded-full">
+                        👻 注がれていなかった幻のビール：
+                        {finalRankingInfo.dummyBeer}
+                      </span>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                    {CUP_LABELS.map((cup) => {
+                      const truth =
+                        roomData.allTrueAnswers?.[cup] ||
+                        secretAnswersData?.trueAnswers?.[cup] ||
+                        roomData.revealedAnswers?.[cup];
+                      return (
+                        <div
+                          key={cup}
+                          className="bg-white rounded-xl p-2.5 border border-amber-300 flex sm:flex-col items-center gap-2 shadow-sm"
+                        >
+                          <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black text-sm flex items-center justify-center shrink-0">
+                            {cup}
+                          </span>
+                          <BeerCanVisual beerName={truth} size="lg" />
+                          <span className="text-xs font-black text-amber-950 leading-snug sm:text-center">
+                            {truth}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                <div className="space-y-3.5">
+                  {finalRankingInfo.rankedParticipants.map((p) => {
+                    const isFirst = p.rank === 1;
+                    const commentObj = !isFirst
+                      ? getPersonalizedComment(p)
+                      : null;
+                    const isExpanded = expandedPlayerId === p.id;
+                    const truthMap =
+                      roomData.allTrueAnswers ||
+                      secretAnswersData?.trueAnswers ||
+                      roomData.revealedAnswers ||
+                      {};
+
+                    return (
+                      <div
+                        key={p.id}
+                        className={`rounded-3xl border-2 transition overflow-hidden ${
+                          isFirst
+                            ? 'bg-gradient-to-r from-yellow-200 via-amber-100 to-yellow-50 border-amber-500 shadow-lg'
+                            : 'bg-white border-amber-200 shadow-sm'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() =>
+                            setExpandedPlayerId((prev) =>
+                              prev === p.id ? null : p.id
+                            )
+                          }
+                          className="w-full text-left p-4 sm:p-5 hover:bg-amber-400/10 transition"
+                        >
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                            <div className="flex items-center gap-3.5">
+                              <div
+                                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl shrink-0 shadow ${
+                                  isFirst
+                                    ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-white'
+                                    : p.rank === 2
+                                    ? 'bg-stone-300 text-stone-800'
+                                    : p.rank === 3
+                                    ? 'bg-amber-700 text-amber-100'
+                                    : 'bg-amber-100 text-amber-900'
+                                }`}
+                              >
+                                {isFirst ? (
+                                  <Crown className="w-7 h-7" />
+                                ) : (
+                                  `${p.rank}位`
+                                )}
+                              </div>
+
+                              <div>
+                                <div className="flex items-center gap-2 flex-wrap">
+                                  <span className="font-black text-lg sm:text-xl text-amber-950">
+                                    {p.nickname}
+                                  </span>
+                                  {isFirst && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-black">
+                                      👑 第1位 マイスター！
+                                    </span>
+                                  )}
+                                  {p.pickedDummy && (
+                                    <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-xs font-extrabold">
+                                      ✨ 魔法の舌（幻ビール選択）
+                                    </span>
+                                  )}
+                                </div>
+                                {!isFirst && commentObj ? (
+                                  <p className="text-xs font-bold text-amber-800 mt-1">
+                                    💬 {commentObj.mainComment}
+                                  </p>
+                                ) : (
+                                  <p className="text-xs font-bold text-amber-800 mt-1">
+                                    ✨ 黄金に輝く伝説の「神の舌」認定！
+                                  </p>
+                                )}
+
+                                <div className="flex flex-wrap items-center gap-1.5 mt-2">
+                                  {CUP_LABELS.map((cup) => {
+                                    const ans = p.answers?.[cup];
+                                    const truth = truthMap[cup];
+                                    const ok = ans && truth && ans === truth;
+                                    const isDummy = ans && dummyBeerSet.has(ans);
+                                    return (
+                                      <span
+                                        key={cup}
+                                        className={`px-2 py-0.5 rounded-md text-[11px] font-black border ${
+                                          ok
+                                            ? 'bg-emerald-500 text-white border-emerald-600'
+                                            : isDummy
+                                            ? 'bg-purple-600 text-white border-purple-700'
+                                            : 'bg-rose-100 text-rose-800 border-rose-300'
+                                        }`}
+                                      >
+                                        {cup}:{ok ? '⭕' : isDummy ? '👻' : '❌'}
+                                      </span>
+                                    );
+                                  })}
+                                  <span className="text-[11px] font-extrabold text-amber-700 underline ml-1">
+                                    {isExpanded
+                                      ? '▲ 個別シートを閉じる'
+                                      : '▼ 個別結果＆回答内訳を見る'}
+                                  </span>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="sm:text-right shrink-0">
+                              <span className="text-xs font-bold text-amber-700 block">
+                                正解数
+                              </span>
+                              <span className="text-2xl font-black text-amber-950">
+                                {TOTAL_CUPS}問中 {p.correctCount}問正解
+                              </span>
+                            </div>
+                          </div>
+                        </button>
+
+                        {isExpanded && (
+                          <div className="px-4 pb-5 pt-3 bg-amber-50/90 border-t-2 border-amber-200 space-y-3">
+                            <div
+                              className={`rounded-2xl p-3.5 border text-xs font-bold ${
+                                isFirst
+                                  ? 'bg-gradient-to-r from-amber-950 to-stone-900 text-yellow-300 border-yellow-400'
+                                  : commentObj?.isMagicTongue
+                                  ? 'bg-purple-950 text-purple-100 border-purple-400'
+                                  : 'bg-white text-amber-900 border-amber-300'
+                              }`}
+                            >
+                              <div className="font-black text-sm mb-0.5">
+                                📱 {p.nickname} さんに表示された結果コメント：
+                              </div>
+                              {isFirst ? (
+                                <p>
+                                  🎉 第1位！黄金に輝く伝説の「神の舌」認定！違いがわかる最高のビールマイスターです🍻
+                                </p>
+                              ) : (
+                                <>
+                                  <p className="font-black text-amber-500">
+                                    【{commentObj?.badge}】
+                                    {commentObj?.mainComment}
+                                  </p>
+                                  <p className="opacity-90 mt-0.5">
+                                    {commentObj?.subComment}
+                                  </p>
+                                </>
+                              )}
+                            </div>
+
+                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                              {CUP_LABELS.map((cup) => {
+                                const ans = p.answers?.[cup];
+                                const truth = truthMap[cup];
+                                const ok = ans && truth && ans === truth;
+                                const isDummy = ans && dummyBeerSet.has(ans);
+                                return (
+                                  <div
+                                    key={cup}
+                                    className={`rounded-xl p-2.5 border text-xs ${
+                                      ok
+                                        ? 'bg-emerald-50 border-emerald-400'
+                                        : isDummy
+                                        ? 'bg-purple-50 border-purple-400'
+                                        : 'bg-rose-50/70 border-rose-300'
+                                    }`}
+                                  >
+                                    <div className="flex items-center justify-between font-black mb-1">
+                                      <span>カップ {cup}</span>
+                                      <span>
+                                        {ok ? '⭕正解' : isDummy ? '👻幻!' : '❌'}
+                                      </span>
+                                    </div>
+                                    <div className="font-extrabold text-amber-950">
+                                      予想: {ans || '未回答'}
+                                    </div>
+                                    {!ok && (
+                                      <div className="text-[11px] font-bold text-amber-700 mt-0.5">
+                                        正解: {truth}
+                                      </div>
+                                    )}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="pt-4 border-t border-amber-200 flex flex-wrap justify-between items-center gap-3">
+                  <button
+                    onClick={() => {
+                      setSetupStep(1);
+                      setViewMode('host_setup');
+                    }}
+                    className="px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition shadow"
+                  >
+                    新しいききビール大会を開く
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {viewMode === 'player' && (
+          <div className="max-w-lg mx-auto space-y-6">
+            {!roomData ? (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-7 text-center shadow-2xl border-4 border-amber-300 space-y-4">
+                <AlertCircle className="w-12 h-12 text-amber-600 mx-auto" />
+                <h2 className="text-xl font-black">
+                  ルーム「{roomCode}」を探しています...
+                </h2>
+                <button
+                  onClick={() => setViewMode('home')}
+                  className="px-6 py-3 rounded-2xl bg-amber-500 text-amber-950 font-black text-sm"
+                >
+                  トップ画面へ戻る
+                </button>
+              </div>
+            ) : !currentParticipant ? (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
+                <div className="text-center space-y-2">
+                  <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center mx-auto shadow-lg">
+                    <Beer className="w-9 h-9" />
+                  </div>
+                  <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs">
+                    ✅ 大会ルームに接続しました！
+                  </span>
+                  <h2 className="text-2xl font-black">
+                    ききビール大会へようこそ！
+                  </h2>
+                  <p className="text-sm text-amber-800">
+                    あなたのニックネームを入力するだけで、すぐに回答を始められます🍺
+                  </p>
+                </div>
+
+                <form onSubmit={handleRegisterNickname} className="space-y-4">
+                  <div>
+                    <label className="block text-xs font-extrabold text-amber-800 mb-1.5">
+                      あなたのニックネーム
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={20}
+                      value={nicknameInput}
+                      onChange={(e) => setNicknameInput(e.target.value)}
+                      placeholder="例：ビール大好きタロウ"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-white border-2 border-amber-300 focus:border-amber-600 font-bold text-base text-amber-950 focus:outline-none shadow-inner"
+                      autoFocus
+                    />
+                  </div>
+
+                  <button
+                    type="submit"
+                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
+                  >
+                    <span>参加してビールを予想する！</span>
+                    <ArrowRight className="w-5 h-5" />
+                  </button>
+                </form>
+
+                <div className="pt-3 border-t border-amber-200 text-center space-y-2">
+                  {roomData.hostId === authUser?.uid && (
+                    <div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          hostedRoomCodeRef.current = roomCode;
+                          setViewMode('host_room');
+                        }}
+                        className="text-xs font-black text-amber-800 bg-amber-200/80 hover:bg-amber-300 px-3.5 py-1.5 rounded-xl transition"
+                      >
+                        👑 このルームの司会者管理画面に切り替える（PCリロード時）
+                      </button>
+                    </div>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => {
+                      manualModeSelectedRef.current = true;
+                      setSetupStep(1);
+                      setViewMode('host_setup');
+                    }}
+                    className="text-xs font-bold text-amber-700 hover:text-amber-950 underline block mx-auto"
+                  >
+                    新しく自分が司会者として大会を開く場合はこちら
+                  </button>
+                </div>
+              </div>
+            ) : (!currentParticipant.submitted || isEditingSubmitted) &&
+              roomData.status === 'waiting' ? (
+              <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-7 shadow-2xl border-4 border-amber-300 space-y-6">
+                <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                  <div>
+                    <span className="text-xs font-extrabold text-amber-700">
+                      チャレンジャー: {currentParticipant.nickname} さん
+                    </span>
+                    <h2 className="text-xl sm:text-2xl font-black">
+                      {currentParticipant.submitted
+                        ? '予想を修正中...'
+                        : `${TOTAL_CUPS}杯のビールを予想しよう！`}
+                    </h2>
+                  </div>
+                  <span className="px-3 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
+                    ROOM {roomCode}
+                  </span>
+                </div>
+
+                <div className="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-xs text-amber-950 font-bold leading-relaxed">
+                  💡 候補は{' '}
+                  <strong>{roomData.beers?.length || 5}種類のビール</strong>{' '}
+                  ですが、カップ A〜D に注がれているのは{' '}
+                  <strong className="text-rose-700 underline">
+                    すべて異なる{TOTAL_CUPS}種類だけ
+                  </strong>{' '}
+                  です！（同じビールを2つのカップで選ぶことはできません）
+                </div>
+
+                <div className="space-y-4">
+                  {CUP_LABELS.map((cup) => {
+                    const currentChoice = playerChoices[cup];
+                    const isCupDuplicated =
+                      playerDuplicateInfo.duplicateCupSet.has(cup);
+                    const duplicatedOtherCups = currentChoice
+                      ? CUP_LABELS.filter(
+                          (other) =>
+                            other !== cup &&
+                            playerChoices[other] === currentChoice
+                        )
+                      : [];
+
+                    return (
+                      <div
+                        key={cup}
+                        className={`rounded-2xl p-4 border-2 shadow-sm space-y-3 transition ${
+                          isCupDuplicated
+                            ? 'bg-rose-50/90 border-rose-400 ring-2 ring-rose-300/60'
+                            : 'bg-white border-amber-200'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <div className="flex items-center gap-2.5">
+                            <span
+                              className={`w-9 h-9 rounded-xl text-white font-black text-lg flex items-center justify-center shadow ${
+                                isCupDuplicated
+                                  ? 'bg-gradient-to-br from-rose-500 to-red-600'
+                                  : 'bg-gradient-to-br from-amber-400 to-amber-600'
+                              }`}
+                            >
+                              {cup}
+                            </span>
+                            <span className="font-black text-base">
+                              カップ {cup} はどれ？
+                            </span>
+                          </div>
+                          {isCupDuplicated ? (
+                            <span className="text-xs font-black text-white bg-rose-600 px-2.5 py-1 rounded-full shadow-sm">
+                              ⚠️ カップ{duplicatedOtherCups.join('・')}と重複！
+                            </span>
+                          ) : currentChoice ? (
+                            <span className="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
+                              選択済み
+                            </span>
+                          ) : (
+                            <span className="text-xs font-bold text-stone-400">
+                              未選択
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="grid grid-cols-1 gap-2">
+                          {(roomData.beers || []).map((beerName) => {
+                            const isSelected = currentChoice === beerName;
+                            const otherCupsUsingThis = CUP_LABELS.filter(
+                              (other) =>
+                                other !== cup &&
+                                playerChoices[other] === beerName
+                            );
+                            const isConflictSelected =
+                              isSelected && otherCupsUsingThis.length > 0;
+
+                            return (
+                              <button
+                                key={beerName}
+                                type="button"
+                                onClick={() => {
+                                  setPlayerSubmitError('');
+                                  setPlayerChoices((prev) => ({
+                                    ...prev,
+                                    [cup]: beerName,
+                                  }));
+                                }}
+                                className={`w-full text-left px-3.5 py-2.5 rounded-xl border-2 font-bold text-sm transition flex items-center justify-between gap-2 ${
+                                  isConflictSelected
+                                    ? 'bg-rose-600 border-rose-700 text-white shadow-md'
+                                    : isSelected
+                                    ? 'bg-amber-500 border-amber-600 text-amber-950 shadow-md'
+                                    : otherCupsUsingThis.length > 0
+                                    ? 'bg-stone-100/80 border-stone-200 text-stone-500 hover:bg-amber-100/60'
+                                    : 'bg-amber-50/50 border-amber-200/80 text-amber-950 hover:bg-amber-100'
+                                }`}
+                              >
+                                <span className="flex items-center gap-2.5">
+                                  <span
+                                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
+                                      isConflictSelected
+                                        ? 'border-white bg-white text-rose-600'
+                                        : isSelected
+                                        ? 'border-amber-950 bg-amber-950 text-amber-300'
+                                        : 'border-amber-400 bg-white'
+                                    }`}
+                                  >
+                                    {isSelected && '✓'}
+                                  </span>
+                                  <BeerCanVisual beerName={beerName} size="xs" />
+                                  <span>{beerName}</span>
+                                </span>
+
+                                {otherCupsUsingThis.length > 0 && (
+                                  <span
+                                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                                      isConflictSelected
+                                        ? 'bg-white text-rose-700'
+                                        : 'text-amber-800 bg-amber-200/80'
+                                    }`}
+                                  >
+                                    {isConflictSelected
+                                      ? `⚠️ ${otherCupsUsingThis.join('・')}と重複`
+                                      : `${otherCupsUsingThis.join('・')}で選択中`}
+                                  </span>
+                                )}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {(playerDuplicateInfo.hasDuplicates || playerSubmitError) && (
+                  <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-xs sm:text-sm font-black flex items-start gap-2.5 shadow-md">
+                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      {playerDuplicateInfo.hasDuplicates ? (
+                        <>
+                          <div>
+                            ⚠️ 同じビールが複数のカップで選ばれているため提出できません！
+                          </div>
+                          <div className="text-xs font-bold text-rose-800">
+                            重複中：
+                            {playerDuplicateInfo.duplicateGroups
+                              .map(
+                                (g) =>
+                                  `「${g.beer}」（カップ${g.cups.join('・')}）`
+                              )
+                              .join('、')}
+                          </div>
+                        </>
+                      ) : (
+                        <div>{playerSubmitError}</div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                <div className="space-y-2.5">
+                  <button
+                    disabled={isSubmittingAnswer}
+                    onClick={handleSubmitPlayerAnswers}
+                    className={`w-full py-4 px-6 rounded-2xl disabled:opacity-40 font-black text-lg shadow-xl transition ${
+                      playerDuplicateInfo.hasDuplicates
+                        ? 'bg-rose-200 hover:bg-rose-300 text-rose-900 border-2 border-rose-400'
+                        : 'bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950'
+                    }`}
+                  >
+                    {isSubmittingAnswer
+                      ? '送信中...'
+                      : playerDuplicateInfo.hasDuplicates
+                      ? '⚠️ 重複している回答を直してください'
+                      : currentParticipant.submitted
+                      ? '修正した回答で再提出する！'
+                      : 'この予想で回答を提出する！'}
+                  </button>
+
+                  {currentParticipant.submitted && (
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingSubmitted(false)}
+                      className="w-full py-2.5 rounded-xl bg-amber-200/70 hover:bg-amber-200 text-amber-900 font-bold text-xs transition"
+                    >
+                      修正をやめて回答シートに戻る
+                    </button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-6">
+                {roomData.status === 'finished' && myFinalResult && (
+                  <div className="animate-pop-reveal space-y-4">
+                    <div className="bg-amber-950/85 border-2 border-amber-400/50 rounded-2xl p-2.5 flex flex-col gap-2.5 shadow-xl">
+                      <div className="grid grid-cols-3 gap-1.5">
+                        {[
+                          { id: 'both', label: '✨ 両方見る' },
+                          { id: 'mine', label: '🍺 自分の結果' },
+                          {
+                            id: 'ranking',
+                            label: `🏆 全体順位(${finalRankingInfo.rankedParticipants.length})`,
+                          },
+                        ].map((tab) => (
+                          <button
+                            key={tab.id}
+                            type="button"
+                            onClick={() => setPlayerResultTab(tab.id)}
+                            className={`py-2 px-2 rounded-xl font-black text-xs transition ${
+                              playerResultTab === tab.id
+                                ? 'bg-gradient-to-r from-yellow-300 to-amber-400 text-amber-950 shadow'
+                                : 'bg-stone-900/80 text-amber-200 hover:bg-stone-800'
+                            }`}
+                          >
+                            {tab.label}
+                          </button>
+                        ))}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          triggerGrandFinaleSequence({
+                            isMagicOnly:
+                              myFinalResult.rank !== 1 &&
+                              myFinalResult.pickedDummy,
+                            showConfetti: myFinalResult.rank === 1,
+                          })
+                        }
+                        className="w-full py-2 px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-yellow-300 font-black text-xs border border-yellow-300/40 flex items-center justify-center gap-1.5 transition"
+                      >
+                        <PartyPopper className="w-4 h-4" />
+                        <span>
+                          🎉 大げさな結果発表エフェクトをもう一度見る！
+                        </span>
+                      </button>
+                    </div>
+
+                    {playerResultTab !== 'ranking' &&
+                      (myFinalResult.rank === 1 ? (
+                        <div className="relative rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-amber-950 shadow-[0_0_60px_rgba(251,191,36,0.75)] border-4 border-yellow-100 overflow-hidden text-center space-y-5">
+                          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-100 to-amber-300 mx-auto flex items-center justify-center shadow-2xl border-4 border-white animate-bounce">
+                            <Trophy className="w-14 h-14 text-amber-700" />
+                          </div>
+
+                          <div className="space-y-1">
+                            <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-950 text-yellow-300 font-black text-xs tracking-widest uppercase shadow">
+                              <Crown className="w-4 h-4 text-yellow-300" />
+                              <span>CHAMPION OF BEER TASTING</span>
+                            </div>
+                            <h2 className="text-4xl sm:text-5xl font-black tracking-tight text-amber-950 drop-shadow-sm pt-1">
+                              🎉 第 1 位 🎉
+                            </h2>
+                            <p className="text-lg font-black text-amber-950/90">
+                              おめでとうございます、{myFinalResult.nickname}{' '}
+                              さん！
+                            </p>
+                          </div>
+
+                          <div className="bg-white/90 backdrop-blur rounded-2xl p-4 shadow-inner border-2 border-yellow-200">
+                            <div className="text-xs font-extrabold text-amber-700">
+                              あなたの最終スコア
+                            </div>
+                            <div className="text-3xl sm:text-4xl font-black text-amber-950 mt-0.5">
+                              {TOTAL_CUPS}問中 {myFinalResult.correctCount}問正解！
+                            </div>
+                          </div>
+
+                          <div className="bg-amber-950/90 text-amber-100 rounded-2xl p-4 text-sm font-bold leading-relaxed shadow-lg border border-yellow-300/40">
+                            ✨ 黄金に輝く伝説の「神の舌」認定！ ✨
+                            <br />
+                            違いがわかる最高のビールマイスターです！勝利の美酒で乾杯しましょう🍻
+                          </div>
+                        </div>
+                      ) : (
+                        (() => {
+                          const comment = getPersonalizedComment(myFinalResult);
+                          return (
+                            <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-b from-amber-50 to-amber-100 text-amber-950 shadow-2xl border-4 border-amber-300 text-center space-y-5">
+                              <div className="space-y-1">
+                                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-amber-950 font-extrabold text-xs">
+                                  <Award className="w-4 h-4" />
+                                  <span>あなたの最終結果</span>
+                                </span>
+                                <div className="text-4xl font-black text-amber-950 pt-1">
+                                  第 {myFinalResult.rank} 位
+                                </div>
+                                <div className="text-xl font-black text-amber-800">
+                                  {TOTAL_CUPS}問中 {myFinalResult.correctCount}問正解！
+                                </div>
+                              </div>
+
+                              {comment && (
+                                <div
+                                  className={`rounded-2xl p-5 text-left shadow-lg border-2 space-y-2 ${
+                                    comment.isMagicTongue
+                                      ? 'bg-gradient-to-br from-purple-950 via-indigo-950 to-amber-950 text-amber-50 border-purple-400'
+                                      : 'bg-white text-amber-950 border-amber-300'
+                                  }`}
+                                >
+                                  <div
+                                    className={`inline-block px-3 py-1 rounded-full text-xs font-black ${
+                                      comment.isMagicTongue
+                                        ? 'bg-purple-400 text-purple-950'
+                                        : 'bg-amber-200 text-amber-900'
+                                    }`}
+                                  >
+                                    {comment.badge}
+                                  </div>
+                                  <p
+                                    className={`text-base sm:text-lg font-black leading-snug ${
+                                      comment.isMagicTongue
+                                        ? 'text-amber-300'
+                                        : 'text-amber-950'
+                                    }`}
+                                  >
+                                    {comment.mainComment}
+                                  </p>
+                                  <p
+                                    className={`text-xs font-bold leading-relaxed ${
+                                      comment.isMagicTongue
+                                        ? 'text-purple-200'
+                                        : 'text-amber-800'
+                                    }`}
+                                  >
+                                    {comment.subComment}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })()
+                      ))}
+                  </div>
+                )}
+
+                {(roomData.status !== 'finished' ||
+                  playerResultTab !== 'ranking') && (
+                  <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-300 space-y-4">
+                    <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                      <div>
+                        <div className="text-xs font-extrabold text-amber-700">
+                          {currentParticipant.nickname} さんの回答シート
+                        </div>
+                        <h3 className="text-lg sm:text-xl font-black">
+                          {roomData.status === 'waiting' &&
+                            '司会者の正解発表を待っています...'}
+                          {roomData.status === 'revealing' &&
+                            '🥁 リアルタイム正解発表中！'}
+                          {roomData.status === 'finished' &&
+                            'あなたの回答と正解一覧'}
+                        </h3>
+                      </div>
+
+                      <div className="flex items-center gap-2">
+                        {roomData.status === 'waiting' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setPlayerChoices({
+                                A: currentParticipant.answers?.A || '',
+                                B: currentParticipant.answers?.B || '',
+                                C: currentParticipant.answers?.C || '',
+                                D: currentParticipant.answers?.D || '',
+                              });
+                              setPlayerSubmitError('');
+                              setIsEditingSubmitted(true);
+                            }}
+                            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs flex items-center gap-1 shadow transition"
+                          >
+                            <Edit3 className="w-3.5 h-3.5" />
+                            <span>回答を修正</span>
+                          </button>
+                        )}
+                        <div className="px-3 py-1.5 rounded-xl bg-amber-200 text-amber-950 font-black text-xs">
+                          公開済み: {visibleRevealedCount} / {TOTAL_CUPS}
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="space-y-3">
+                      {CUP_LABELS.map((cup) => {
+                        const myAns = currentParticipant.answers?.[cup];
+                        const revealedTruth =
+                          roomData.allTrueAnswers?.[cup] ||
+                          roomData.revealedAnswers?.[cup];
+                        const isRevealed =
+                          Boolean(revealedTruth) && activeRollingCup !== cup;
+                        const isCorrect = isRevealed && myAns === revealedTruth;
+                        const isDummyPick =
+                          roomData.status === 'finished' &&
+                          Boolean(myAns) &&
+                          dummyBeerSet.has(myAns);
+
+                        return (
+                          <div
+                            key={cup}
+                            className={`rounded-2xl p-4 border-2 transition-all ${
+                              !isRevealed
+                                ? 'bg-white border-amber-200'
+                                : isCorrect
+                                ? 'bg-emerald-50 border-emerald-400 shadow-md animate-pop-reveal'
+                                : 'bg-rose-50/80 border-rose-300 animate-pop-reveal'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between gap-3">
+                              <div className="flex items-start gap-3">
+                                <div
+                                  className={`w-10 h-10 rounded-xl font-black text-lg flex items-center justify-center shrink-0 shadow ${
+                                    !isRevealed
+                                      ? 'bg-amber-500 text-white'
+                                      : isCorrect
+                                      ? 'bg-emerald-500 text-white'
+                                      : 'bg-rose-500 text-white'
+                                  }`}
+                                >
+                                  {cup}
+                                </div>
+
+                                <div className="space-y-1">
+                                  <div className="text-xs font-bold text-amber-800">
+                                    あなたの予想:
+                                  </div>
+                                  <div className="font-black text-sm sm:text-base text-amber-950 flex items-center gap-1.5 flex-wrap">
+                                    {myAns && (
+                                      <BeerCanVisual
+                                        beerName={myAns}
+                                        size="xs"
+                                      />
+                                    )}
+                                    <span>{myAns || '（未回答）'}</span>
+                                    {isDummyPick && (
+                                      <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">
+                                        👻 幻のダミービール！
+                                      </span>
+                                    )}
+                                  </div>
+
+                                  {isRevealed ? (
+                                    <div className="pt-1 text-xs sm:text-sm font-extrabold text-amber-900 flex items-center flex-wrap gap-1">
+                                      <span>👉 正解:</span>
+                                      <BeerCanVisual
+                                        beerName={revealedTruth}
+                                        size="sm"
+                                        className="mx-1 align-middle"
+                                      />
+                                      <span className="underline decoration-amber-500 decoration-2">
+                                        {revealedTruth}
+                                      </span>
+                                    </div>
+                                  ) : (
+                                    <div className="pt-1 text-xs font-bold text-stone-400">
+                                      👉 正解: ドキドキ発表待ち...
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div className="shrink-0">
+                                {!isRevealed ? (
+                                  <span className="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
+                                    待機中
+                                  </span>
+                                ) : isCorrect ? (
+                                  <div className="flex flex-col items-center text-emerald-600">
+                                    <CheckCircle2 className="w-8 h-8 fill-emerald-100" />
+                                    <span className="text-[11px] font-black">
+                                      正解！⭕
+                                    </span>
+                                  </div>
+                                ) : (
+                                  <div className="flex flex-col items-center text-rose-600">
+                                    <XCircle className="w-8 h-8 fill-rose-100" />
+                                    <span className="text-[11px] font-black">
+                                      不正解❌
+                                    </span>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {roomData.status === 'finished' &&
+                      finalRankingInfo.dummyBeer && (
+                        <div className="p-3.5 rounded-2xl bg-purple-100 border border-purple-300 text-purple-950 text-xs font-bold text-center">
+                          👻 今回どのカップにも注がれていなかったビールは
+                          <strong className="mx-1 text-purple-900 underline">
+                            「{finalRankingInfo.dummyBeer}」
+                          </strong>
+                          でした！
+                        </div>
+                      )}
+                  </div>
+                )}
+
+                {roomData.status === 'finished' &&
+                  playerResultTab !== 'mine' && (
+                    <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-400 space-y-4">
+                      <div className="flex items-center justify-between border-b border-amber-200 pb-3">
+                        <div>
+                          <span className="text-xs font-extrabold text-amber-700 flex items-center gap-1">
+                            <Trophy className="w-3.5 h-3.5 text-amber-600" />
+                            <span>OVERALL RANKING</span>
+                          </span>
+                          <h3 className="text-lg sm:text-xl font-black">
+                            全体の順位＆みんなの回答
+                          </h3>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
+                          全 {finalRankingInfo.rankedParticipants.length} 名
+                        </span>
+                      </div>
+
+                      <div className="space-y-3">
+                        {finalRankingInfo.rankedParticipants.map((p) => {
+                          const isMe = p.id === activeActorId;
+                          const isFirst = p.rank === 1;
+                          const commentObj = !isFirst
+                            ? getPersonalizedComment(p)
+                            : null;
+                          const isExpanded = expandedPlayerId === p.id;
+                          const truthMap =
+                            roomData.allTrueAnswers ||
+                            roomData.revealedAnswers ||
+                            {};
+
+                          return (
+                            <div
+                              key={p.id}
+                              className={`rounded-2xl border-2 transition overflow-hidden ${
+                                isMe
+                                  ? 'bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-amber-500 ring-2 ring-amber-400/60 shadow-md'
+                                  : isFirst
+                                  ? 'bg-yellow-50 border-amber-400 shadow-sm'
+                                  : 'bg-white border-amber-200'
+                              }`}
+                            >
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedPlayerId((prev) =>
+                                    prev === p.id ? null : p.id
+                                  )
+                                }
+                                className="w-full text-left p-3.5 hover:bg-amber-400/10 transition"
+                              >
+                                <div className="flex items-center justify-between gap-2">
+                                  <div className="flex items-center gap-2.5 min-w-0">
+                                    <div
+                                      className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow ${
+                                        isFirst
+                                          ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-white'
+                                          : p.rank === 2
+                                          ? 'bg-stone-300 text-stone-800'
+                                          : p.rank === 3
+                                          ? 'bg-amber-700 text-amber-100'
+                                          : 'bg-amber-100 text-amber-900'
+                                      }`}
+                                    >
+                                      {isFirst ? (
+                                        <Crown className="w-5 h-5" />
+                                      ) : (
+                                        `${p.rank}位`
+                                      )}
+                                    </div>
+
+                                    <div className="min-w-0">
+                                      <div className="flex items-center gap-1.5 flex-wrap">
+                                        <span className="font-black text-sm sm:text-base text-amber-950 truncate">
+                                          {p.nickname}
+                                        </span>
+                                        {isMe && (
+                                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
+                                            あなた
+                                          </span>
+                                        )}
+                                        {p.pickedDummy && (
+                                          <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">
+                                            ✨魔法の舌
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      <div className="flex flex-wrap items-center gap-1 mt-1">
+                                        {CUP_LABELS.map((cup) => {
+                                          const ans = p.answers?.[cup];
+                                          const truth = truthMap[cup];
+                                          const ok =
+                                            ans && truth && ans === truth;
+                                          const isDummy =
+                                            ans && dummyBeerSet.has(ans);
+                                          return (
+                                            <span
+                                              key={cup}
+                                              className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
+                                                ok
+                                                  ? 'bg-emerald-500 text-white'
+                                                  : isDummy
+                                                  ? 'bg-purple-600 text-white'
+                                                  : 'bg-rose-100 text-rose-800'
+                                              }`}
+                                            >
+                                              {cup}:
+                                              {ok ? '⭕' : isDummy ? '👻' : '❌'}
+                                            </span>
+                                          );
+                                        })}
+                                      </div>
+                                    </div>
+                                  </div>
+
+                                  <div className="text-right shrink-0">
+                                    <div className="text-base sm:text-lg font-black text-amber-950">
+                                      {p.correctCount}/{TOTAL_CUPS}問
+                                    </div>
+                                    <div className="text-[10px] font-extrabold text-amber-700 underline">
+                                      {isExpanded ? '▲閉じる' : '▼回答内訳'}
+                                    </div>
+                                  </div>
+                                </div>
+                              </button>
+
+                              {isExpanded && (
+                                <div className="px-3.5 pb-3.5 pt-2.5 bg-amber-50/90 border-t border-amber-200 space-y-2 text-xs">
+                                  {!isFirst && commentObj && (
+                                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 font-bold text-amber-900">
+                                      💬 {commentObj.mainComment}
+                                    </div>
+                                  )}
+                                  <div className="space-y-1.5">
+                                    {CUP_LABELS.map((cup) => {
+                                      const ans = p.answers?.[cup];
+                                      const truth = truthMap[cup];
+                                      const ok = ans && truth && ans === truth;
+                                      const isDummy =
+                                        ans && dummyBeerSet.has(ans);
+                                      return (
+                                        <div
+                                          key={cup}
+                                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-amber-200/80"
+                                        >
+                                          <span className="font-black text-amber-900">
+                                            カップ {cup}:{' '}
+                                            <span className="text-amber-950">
+                                              {ans || '未回答'}
+                                            </span>
+                                          </span>
+                                          <span className="font-black shrink-0 ml-2">
+                                            {ok ? (
+                                              <span className="text-emerald-600">
+                                                ⭕ 正解
+                                              </span>
+                                            ) : isDummy ? (
+                                              <span className="text-purple-700">
+                                                👻 幻ビール
+                                              </span>
+                                            ) : (
+                                              <span className="text-rose-600">
+                                                ❌
+                                              </span>
+                                            )}
+                                          </span>
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+              </div>
+            )}
+          </div>
+        )}
+      </main>
+    </div>
+  );
+}
