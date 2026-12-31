@@ -91,6 +91,88 @@ const BEER_CAN_PHOTOS = {
   yebisu:
     'data:image/webp;base64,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',
 };
+// ▼ BEER_CAN_PHOTOS の閉じカッコ「};」と BeerCanVisual の間に追加
+const detectBeerBrandKey = (beerName) => {
+  if (!beerName || typeof beerName !== 'string') return '';
+  const name = beerName.trim().toLowerCase();
+
+  if (name.includes('黒ラベル') || name.includes('kurolabel')) return 'kurolabel';
+  if (name.includes('本麒麟') || name.includes('honkirin')) return 'honkirin';
+  if (name.includes('オリオン') || name.includes('orion')) return 'orion';
+  if (
+    name.includes('アサヒゼロ') ||
+    name.includes('アサヒ ゼロ') ||
+    name.includes('asahizero') ||
+    name.includes('asahi zero')
+  ) {
+    return 'asahizero';
+  }
+  if (name.includes('晴れ風') || name.includes('harekaze')) return 'harekaze';
+  if (
+    name.includes('エビス') ||
+    name.includes('ヱビス') ||
+    name.includes('恵比寿') ||
+    name.includes('yebisu') ||
+    name.includes('ebisu')
+  ) {
+    return 'yebisu';
+  }
+  return '';
+};
+// 銘柄名から缶写真のキーを判定
+const detectBeerBrandKey = (beerName) => {
+  if (!beerName || typeof beerName !== 'string') return '';
+  const name = beerName.trim().toLowerCase();
+
+  if (
+    name.includes('黒ラベル') ||
+    name.includes('くろらべる') ||
+    name.includes('kurolabel')
+  ) {
+    return 'kurolabel';
+  }
+  if (
+    name.includes('本麒麟') ||
+    name.includes('ほんきりん') ||
+    name.includes('honkirin')
+  ) {
+    return 'honkirin';
+  }
+  if (
+    name.includes('オリオン') ||
+    name.includes('おりおん') ||
+    name.includes('orion')
+  ) {
+    return 'orion';
+  }
+  if (
+    name.includes('アサヒゼロ') ||
+    name.includes('アサヒ ゼロ') ||
+    name.includes('あさひぜろ') ||
+    name.includes('asahizero') ||
+    name.includes('asahi zero')
+  ) {
+    return 'asahizero';
+  }
+  if (
+    name.includes('晴れ風') ||
+    name.includes('はれかぜ') ||
+    name.includes('harekaze')
+  ) {
+    return 'harekaze';
+  }
+  if (
+    name.includes('エビス') ||
+    name.includes('ヱビス') ||
+    name.includes('恵比寿') ||
+    name.includes('えびす') ||
+    name.includes('yebisu') ||
+    name.includes('ebisu')
+  ) {
+    return 'yebisu';
+  }
+  return '';
+};
 
 const BeerCanVisual = ({ beerName, size = 'md', className = '' }) => {
   const photo = BEER_CAN_PHOTOS[detectBeerBrandKey(beerName)];
@@ -125,7 +207,6 @@ const BeerCanVisual = ({ beerName, size = 'md', className = '' }) => {
     />
   );
 };
-
 
 const makeEmptyCupMap = () =>
   CUP_LABELS.reduce((acc, cup) => {
@@ -660,7 +741,6 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
   const outL = buffer.getChannelData(0);
   const outR = buffer.getChannelData(1);
 
-  // 再現性の高い擬似乱数（左右スティックやシンバルのステレオ広がり生成用）
   let rngState = 2463534242;
   const nextRand = () => {
     rngState ^= rngState << 13;
@@ -669,7 +749,6 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
     return ((rngState >>> 0) / 4294967296) * 2 - 1;
   };
 
-  // スネア単発波形プロトタイプ生成（メイン打撃用 / プレスバウンス用）
   const buildSnarePrototype = (overtoneHz, isBuzzBounce) => {
     const dur = isBuzzBounce ? 0.075 : 0.135;
     const len = Math.floor(sr * dur);
@@ -693,11 +772,9 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
       const high = white - low - svfQ * band;
       band += svfF * high;
 
-      // スナッピー（響き線）のザラッとした高域成分
       const wireNoise = band * 0.65 + high * 0.52;
       const wireEnv = (1 - Math.exp(-t / 0.0011)) * Math.exp(-t / wireDecay);
 
-      // 打面の胴鳴り（アタック直後のわずかなピッチ下降を含む）
       const instHeadFreq = 188 + 56 * Math.exp(-t / 0.0055);
       headPhase += (2 * Math.PI * instHeadFreq) / sr;
       const headBody = Math.sin(headPhase) * Math.exp(-t / headDecay) * headAmp;
@@ -706,7 +783,6 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
         Math.exp(-t / overtoneDecay) *
         (isBuzzBounce ? 0.14 : 0.22);
 
-      // スティックが皮を叩くアタックトランジェント
       const stickClick =
         (Math.sin(2 * Math.PI * 2850 * t) * Math.exp(-t / 0.0013) * 0.34 +
           Math.sin(2 * Math.PI * 1280 * t) * Math.exp(-t / 0.0024) * 0.24) *
@@ -734,7 +810,6 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
     }
   };
 
-  // 1. 緻密なスネア・プレスロール（「ドルルルルルルル……」）
   const rollStopSec = Math.max(0.2, rollDuration - 0.038);
   let tCursor = 0.0;
   let strokeCount = 0;
@@ -745,11 +820,9 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
     const panL = isRight ? 0.82 : 1.0;
     const panR = isRight ? 1.0 : 0.82;
 
-    // 最初から勢いよく鳴り、終盤に向けて自然にクレッシェンド
     const baseGain = 0.58 + 0.42 * Math.pow(progress, 1.5);
     const humanVel = 0.94 + 0.06 * ((nextRand() + 1) * 0.5);
 
-    // メインストローク
     mixPrototype(
       isRight ? fullSnareR : fullSnareL,
       tCursor,
@@ -758,7 +831,6 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
       panR
     );
 
-    // スティックが打面で細かく弾むプレスロールのバウンス（3連バウンス）
     const buzzProto = isRight ? buzzSnareR : buzzSnareL;
     const bounces = [
       { dt: 0.012, g: 0.64 },
@@ -776,17 +848,13 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
     strokeCount++;
   }
 
-  // 2. 締めのフラム＋リムショットスネア＋バスドラム＋鮮やかなクラッシュシンバル（「ジャン！！／シャーン！！」）
   const hitSec = rollDuration;
-  // 直前のフラム装飾音（タ・ダン！）
   mixPrototype(fullSnareL, Math.max(0, hitSec - 0.022), 0.62, 1.0, 0.8);
-  // メインのリムショット強打
   mixPrototype(fullSnareR, hitSec, 1.32, 0.9, 1.0);
 
   const hitIdx = Math.floor(hitSec * sr);
   const crashSamples = Math.min(totalSamples - hitIdx, Math.floor(tailSec * sr));
 
-  // シンバルの非調和金属モード周波数群（ブロンズシンバル特有の倍音構成）
   const cymbalModes = [337, 461, 619, 829, 1103, 1487, 1993, 2677, 3581, 4789, 6323];
   const cymF = 2 * Math.sin((Math.PI * Math.min(4800, sr * 0.34)) / sr);
   let cLowL = 0;
@@ -799,19 +867,17 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
     const t = i / sr;
     const idx = hitIdx + i;
 
-    // バスドラム（重心の低いアコースティックキック） + リムショットの木の鳴り
     let punch = 0;
     if (t < 0.24) {
       const kickFreq = 51 + 92 * Math.exp(-t / 0.018);
       kickPhase += (2 * Math.PI * kickFreq) / sr;
       const kickBody = Math.sin(kickPhase) * Math.exp(-t / 0.085) * 0.68;
       const rimCrack =
-        (Math.sin(2 * Math.PI * 940 * t) * Math.exp(-t / 0.008) * 0.26 +
-          Math.sin(2 * Math.PI * 2180 * t) * Math.exp(-t / 0.0045) * 0.22);
+        Math.sin(2 * Math.PI * 940 * t) * Math.exp(-t / 0.008) * 0.26 +
+        Math.sin(2 * Math.PI * 2180 * t) * Math.exp(-t / 0.0045) * 0.22;
       punch = kickBody + rimCrack;
     }
 
-    // クラッシュシンバル（金属倍音シマー ＋ ステレオ高域シズル）
     let modalSum = 0;
     if (t < 1.15) {
       const fm = Math.sin(2 * Math.PI * 43 * t) * 1.8 * Math.exp(-t / 0.25);
@@ -844,7 +910,6 @@ const getRealisticDrumrollBuffer = (ctx, rollDuration = 1.24) => {
     outR[idx] += punch + modalSum * endFade + sizzleR;
   }
 
-  // ピーク正規化＆自然なスタジオコンプレッション（音割れ防止・音圧調整）
   let peak = 0.001;
   for (let i = 0; i < totalSamples; i++) {
     const aL = Math.abs(outL[i]);
@@ -995,7 +1060,6 @@ const playSoundEffect = (type, enabled = true) => {
         triggerBellNote(ctx, bus, f, now + 1.45 + idx * 0.06, 1.1, 0.15);
       });
     } else if (type === 'beer_pour_build') {
-      // グラスに黄金のビールがトクトク注がれ、きめ細かい炭酸が立ち昇るリアル環境音
       for (let i = 0; i < 9; i++) {
         const gt = now + i * 0.15 + (i % 2) * 0.03;
         const glugOsc = ctx.createOscillator();
@@ -1033,10 +1097,8 @@ const playSoundEffect = (type, enabled = true) => {
       fizzSrc.start(now);
       fizzSrc.stop(now + 1.8);
     } else if (type === 'beer_pop_shower') {
-      // ビール瓶の王冠が「プシュッ！ポン！」と弾け飛び、ビールかけの泡が豪快に噴き出す音＋ジョッキ乾杯音
       [0, 0.11].forEach((offset, idx) => {
         const pt = now + offset;
-        // 王冠の金属クリック音
         [3900, 6450].forEach((mf) => {
           const mOsc = ctx.createOscillator();
           const mGain = ctx.createGain();
@@ -1050,7 +1112,6 @@ const playSoundEffect = (type, enabled = true) => {
           mOsc.stop(pt + 0.032);
         });
 
-        // 瓶口の「ポンッ！」という共鳴ポップ音
         const popOsc = ctx.createOscillator();
         const popGain = ctx.createGain();
         popOsc.type = 'sine';
@@ -1064,7 +1125,6 @@ const playSoundEffect = (type, enabled = true) => {
         popOsc.stop(pt + 0.09);
       });
 
-      // 「プシュワァァァーーッ！！」高圧ビール＆クリーミー泡シャワー音
       for (let layer = 0; layer < 2; layer++) {
         const spraySrc = ctx.createBufferSource();
         spraySrc.buffer = getNoiseBuffer(ctx);
@@ -1100,7 +1160,6 @@ const playSoundEffect = (type, enabled = true) => {
         spraySrc.stop(now + 3.15);
       }
 
-      // 厚手ガラスジョッキの「カチン！！」乾杯クリスタル共鳴音
       const clinkT = now + 0.32;
       [1420, 2195, 3540, 4980].forEach((cf, idx) => {
         const cOsc = ctx.createOscillator();
@@ -1111,7 +1170,6 @@ const playSoundEffect = (type, enabled = true) => {
         cGain.gain.exponentialRampToValueAtTime(0.0001, clinkT + 0.55 - idx * 0.08);
         cOsc.connect(cGain);
         cGain.connect(bus.reverb);
-        cOsc.connect(cGain);
         cGain.connect(bus.dry);
         cOsc.start(clinkT);
         cOsc.stop(clinkT + 0.6);
@@ -1366,9 +1424,10 @@ const CupRevealCutInModal = ({ cutIn, onClose }) => {
             <div className="text-xs font-black text-amber-800 mb-1">
               注がれていたビールは…
             </div>
-            <div className="text-2xl sm:text-4xl font-black tracking-tight text-amber-950 leading-snug">
-<div><BeerCanVisual beerName={beerName} size="xl" /></div>
-{beerName} ！！            </div>
+            <div className="text-2xl sm:text-4xl font-black tracking-tight text-amber-950 leading-snug flex flex-col items-center gap-2">
+              <BeerCanVisual beerName={beerName} size="xl" />
+              <span>{beerName} ！！</span>
+            </div>
           </div>
 
           {isPlayerView ? (
@@ -1551,12 +1610,10 @@ const getPersonalizedComment = (playerResult) => {
 
 // ==========================================
 // 実写CM＆優勝ビールかけ級・高精細シネマティック流体キャンバス
-// （琥珀色の透過光・きめ細かい生ビール泡・王冠発射・ビールかけ噴射・レンズ水滴）
 // ==========================================
 const createPhotorealBeerSprites = () => {
   if (typeof document === 'undefined') return null;
 
-  // 1. 屈折ハイライト付きのリアルな炭酸気泡スプライト
   const bubbleCanvas = document.createElement('canvas');
   bubbleCanvas.width = 64;
   bubbleCanvas.height = 64;
@@ -1572,7 +1629,6 @@ const createPhotorealBeerSprites = () => {
     bCtx.arc(32, 32, 28, 0, Math.PI * 2);
     bCtx.fill();
 
-    // 左上のスタジオ照明スペキュラ反射
     const specGrad = bCtx.createRadialGradient(22, 20, 1, 22, 20, 9);
     specGrad.addColorStop(0, 'rgba(255, 255, 255, 0.98)');
     specGrad.addColorStop(0.5, 'rgba(255, 255, 255, 0.55)');
@@ -1582,7 +1638,6 @@ const createPhotorealBeerSprites = () => {
     bCtx.arc(22, 20, 9, 0, Math.PI * 2);
     bCtx.fill();
 
-    // 右下の琥珀色コースティクス反射
     const caustGrad = bCtx.createRadialGradient(41, 43, 1, 41, 43, 8);
     caustGrad.addColorStop(0, 'rgba(254, 240, 138, 0.78)');
     caustGrad.addColorStop(1, 'rgba(254, 240, 138, 0)');
@@ -1592,7 +1647,6 @@ const createPhotorealBeerSprites = () => {
     bCtx.fill();
   }
 
-  // 2. きめ細かいクリーミーな生ビール泡クラスタースプライト
   const foamCanvas = document.createElement('canvas');
   foamCanvas.width = 96;
   foamCanvas.height = 96;
@@ -1604,11 +1658,10 @@ const createPhotorealBeerSprites = () => {
     fGrad.addColorStop(0.75, 'rgba(254, 243, 199, 0.36)');
     fGrad.addColorStop(1, 'rgba(253, 230, 138, 0)');
     fCtx.fillStyle = fGrad;
-    fCtx.beginPath();
+    bCtx && fCtx.beginPath();
     fCtx.arc(48, 48, 44, 0, Math.PI * 2);
     fCtx.fill();
 
-    // 泡の微細な気泡ディテール
     const microPositions = [
       [34, 34, 6],
       [56, 36, 5],
@@ -1628,7 +1681,6 @@ const createPhotorealBeerSprites = () => {
     });
   }
 
-  // 3. 黄金色に輝くリアルなビール飛沫（液滴）スプライト
   const dropCanvas = document.createElement('canvas');
   dropCanvas.width = 64;
   dropCanvas.height = 64;
@@ -1653,7 +1705,6 @@ const createPhotorealBeerSprites = () => {
     dCtx.fill();
   }
 
-  // 4. 大口径シネマレンズの玉ボケ（Bokeh）スプライト
   const bokehCanvas = document.createElement('canvas');
   bokehCanvas.width = 96;
   bokehCanvas.height = 96;
@@ -1694,7 +1745,6 @@ const drawRealisticBeerBottle = (
   ctx.rotate(angleRad);
   ctx.scale(scale, scale);
 
-  // 瓶のシルエットパス（原点 (0, 0) が瓶の口先端、下方向 +Y が瓶底）
   const traceBottlePath = () => {
     ctx.beginPath();
     ctx.moveTo(-13, 0);
@@ -1708,7 +1758,6 @@ const drawRealisticBeerBottle = (
     ctx.closePath();
   };
 
-  // 琥珀色ガラスの重厚な透過グラデーション
   traceBottlePath();
   const glassGrad = ctx.createLinearGradient(-45, 0, 45, 0);
   glassGrad.addColorStop(0, '#0f0401');
@@ -1720,7 +1769,6 @@ const drawRealisticBeerBottle = (
   ctx.fillStyle = glassGrad;
   ctx.fill();
 
-  // 内部で発光する黄金のビール＆上昇する泡の輝き
   ctx.save();
   traceBottlePath();
   ctx.clip();
@@ -1732,7 +1780,6 @@ const drawRealisticBeerBottle = (
   ctx.fillStyle = innerGlow;
   ctx.fillRect(-50, 0, 100, 250);
 
-  // プレミアム金箔ホイルネック（高級ビール瓶仕様）
   const foilGrad = ctx.createLinearGradient(-22, 0, 22, 0);
   foilGrad.addColorStop(0, '#78350f');
   foilGrad.addColorStop(0.28, '#fde047');
@@ -1748,7 +1795,6 @@ const drawRealisticBeerBottle = (
   ctx.closePath();
   ctx.fill();
 
-  // 胴体のゴールドエンボス・ラベル
   ctx.fillStyle = 'rgba(255, 251, 235, 0.92)';
   ctx.beginPath();
   ctx.ellipse(0, 175, 34, 42, 0, 0, Math.PI * 2);
@@ -1764,7 +1810,6 @@ const drawRealisticBeerBottle = (
   ctx.font = '900 14px sans-serif';
   ctx.fillText('DRAFT', 0, 188);
 
-  // スタジオソフトボックスの鋭い縦ハイライト反射（ガラスの艶感）
   const leftSpec = ctx.createLinearGradient(-34, 0, -18, 0);
   leftSpec.addColorStop(0, 'rgba(255,255,255,0)');
   leftSpec.addColorStop(0.5, 'rgba(255,255,255,0.48)');
@@ -1778,7 +1823,6 @@ const drawRealisticBeerBottle = (
   ctx.closePath();
   ctx.fill();
 
-  // 右端のリムライト
   ctx.strokeStyle = 'rgba(253, 224, 71, 0.55)';
   ctx.lineWidth = 2.2;
   ctx.beginPath();
@@ -1788,7 +1832,6 @@ const drawRealisticBeerBottle = (
 
   ctx.restore();
 
-  // 瓶口のリップ（ガラスの厚み）
   const lipGrad = ctx.createLinearGradient(-15, 0, 15, 0);
   lipGrad.addColorStop(0, '#451a03');
   lipGrad.addColorStop(0.4, '#fef08a');
@@ -1798,7 +1841,6 @@ const drawRealisticBeerBottle = (
   ctx.ellipse(0, 3, 15, 4.5, 0, 0, Math.PI * 2);
   ctx.fill();
 
-  // 噴射直前の内圧で溢れ出すクリーミーな泡
   if (foamPressure > 0.05) {
     const pGrad = ctx.createRadialGradient(0, -2, 2, 0, -2, 18 + foamPressure * 14);
     pGrad.addColorStop(0, 'rgba(255, 255, 255, 0.96)');
@@ -1810,7 +1852,6 @@ const drawRealisticBeerBottle = (
     ctx.fill();
   }
 
-  // ギザギザ付きの黄金の王冠（発射前のみ瓶口に装着）
   if (hasCap) {
     const capGrad = ctx.createLinearGradient(-16, -6, 16, 2);
     capGrad.addColorStop(0, '#92400e');
@@ -1871,7 +1912,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
     resize();
     window.addEventListener('resize', resize);
 
-    // 初期パーティクル群の生成
     const bokehOrbs = Array.from({ length: 24 }).map((_, i) => ({
       x: Math.random() * (width || 1200),
       y: Math.random() * (height || 800),
@@ -1924,7 +1964,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         angle: isPortrait ? -0.32 : -0.52,
       };
 
-      // 左右の王冠がリアルな物理軌道で弾け飛ぶ
       flyingCaps = [
         {
           x: leftBottle.x + Math.sin(leftBottle.angle) * 20,
@@ -1946,7 +1985,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         },
       ];
 
-      // カメラのレンズに直接飛び散って垂れるリアルなビール水滴＆白い泡粒
       lensDroplets = Array.from({ length: 24 }).map((_, idx) => {
         const isFoamFleck = idx % 3 === 0;
         const edgeBias = idx % 2 === 0 ? Math.random() * 0.32 : 0.68 + Math.random() * 0.32;
@@ -1965,7 +2003,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
 
     const emitBeerShowerJets = (nowMs, dtFactor) => {
       const elapsed = nowMs - climaxStartTime;
-      // 最初の3.8秒は豪快なビールかけ噴射、その後も余韻の泡が噴き出す
       const intensity =
         elapsed < 2600
           ? 1.0
@@ -2051,7 +2088,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         climaxTriggered = false;
       }
 
-      // ステージに応じたグラス内の黄金ビール液面の高さアニメーション
       const targetFill =
         curStage === 'intro'
           ? 0.24
@@ -2060,7 +2096,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
           : 0.44;
       fillLevel += (targetFill - fillLevel) * 0.038 * dt;
 
-      // 1. スタジオバックライト背景（高級ビールCM特有の琥珀色スポット照明）
       const bgGrad = ctx.createRadialGradient(
         width * 0.5,
         height * 0.42,
@@ -2083,7 +2118,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
       ctx.fillStyle = bgGrad;
       ctx.fillRect(0, 0, width, height);
 
-      // 2. ボリューメトリック・ゴッドレイ（斜めから差し込む黄金のスポットライト光条）
       ctx.save();
       ctx.globalCompositeOperation = 'screen';
       for (let r = 0; r < 3; r++) {
@@ -2104,7 +2138,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
       }
       ctx.restore();
 
-      // 3. 大口径シネマレンズの背景玉ボケ
       if (sprites?.bokeh) {
         ctx.save();
         ctx.globalCompositeOperation = 'screen';
@@ -2127,7 +2160,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         ctx.restore();
       }
 
-      // 4. ドラムロール時：上から豪快に注ぎ込まれる黄金の生ビール水流ストリーム
       const liquidSurfaceY = height * (1 - fillLevel);
       if (curStage === 'drumroll') {
         ctx.save();
@@ -2155,7 +2187,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         ctx.restore();
       }
 
-      // 5. 画面を満たす琥珀色〜黄金色のリアル生ビール液体（サブサーフェス・スキャタリング透過光）
       const waveAmp = curStage === 'drumroll' ? 14 : curStage === 'climax' ? 11 : 5;
       const getWaveY = (xPos) =>
         liquidSurfaceY +
@@ -2173,7 +2204,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
       ctx.lineTo(width, height);
       ctx.closePath();
 
-      // 中央が黄金に透き通り、両端が深い琥珀色になるリアルなグラスビール光学表現
       const beerHorizGrad = ctx.createLinearGradient(0, liquidSurfaceY, width, height);
       beerHorizGrad.addColorStop(0, 'rgba(120, 42, 6, 0.92)');
       beerHorizGrad.addColorStop(0.22, 'rgba(217, 119, 6, 0.88)');
@@ -2185,7 +2215,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
 
       ctx.clip();
 
-      // 液体内部の中央スポット透過光（黄金の輝き）
       const coreRadiance = ctx.createRadialGradient(
         width * 0.5,
         liquidSurfaceY + (height - liquidSurfaceY) * 0.38,
@@ -2200,7 +2229,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
       ctx.fillStyle = coreRadiance;
       ctx.fillRect(0, liquidSurfaceY - 30, width, height - liquidSurfaceY + 40);
 
-      // 液体内を立ち昇る無数のリアルな炭酸気泡
       if (sprites?.bubble) {
         const liquidDepth = Math.max(height - liquidSurfaceY, 80);
         const speedBoost =
@@ -2229,7 +2257,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
       }
       ctx.restore();
 
-      // 6. 液面の上に乗る「とろっとろに濃密でクリーミーな生ビールの白い泡（エンジェルリング層）」
       const foamThickness =
         curStage === 'drumroll' ? 76 : curStage === 'climax' ? 56 : 34;
 
@@ -2277,7 +2304,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
       }
       ctx.restore();
 
-      // 7. クライマックス「ビールかけ」ジェット噴射の物理更新＆描画
       if (curStage === 'climax') {
         emitBeerShowerJets(nowMs, dt);
       }
@@ -2307,7 +2333,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
               : sprites.bubble;
 
           if (p.kind === 'drop') {
-            // 飛沫の速度方向にわずかにストレッチさせて高速シャッター実写感を再現
             const moveAng = Math.atan2(p.vy, p.vx);
             const speedMag = Math.min(Math.hypot(p.vx, p.vy) * 0.045, 0.75);
             ctx.save();
@@ -2329,7 +2354,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         ctx.restore();
       }
 
-      // 8. 左右から構えられたリアルなプレミアムビール瓶（シャンパンではなくビール瓶！）
       if (curStage === 'drumroll' || curStage === 'climax') {
         const isPortrait = width < height;
         const bottleScale = Math.min(Math.max(width, height) / 920, 1.18);
@@ -2375,7 +2399,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         );
       }
 
-      // 9. 弾け飛んで回転する金属製の王冠（Crown Caps）
       if (flyingCaps.length > 0) {
         flyingCaps.forEach((cap) => {
           cap.x += cap.vx * dt;
@@ -2409,7 +2432,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         });
       }
 
-      // 10. アナモルフィック・シネマレンズフレア（爆発瞬間の黄金水平フレア）
       if (curStage === 'climax') {
         const elapsed = nowMs - climaxStartTime;
         if (elapsed < 1800) {
@@ -2426,7 +2448,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
         }
       }
 
-      // 11. カメラレンズ表面に付着してゆっくり垂れるビール水滴＆白い泡（実写カメラ効果）
       if (curStage === 'climax' && lensDroplets.length > 0) {
         const elapsed = nowMs - climaxStartTime;
         ctx.save();
@@ -2446,7 +2467,6 @@ const RealisticBeerCinemaCanvas = ({ stage, isMagicMode, burstSeed }) => {
               ld.r * 1.65
             );
           } else {
-            // レンズ上の水滴：上部の屈折暗部＋黄金の透過＋下部のコースティクス集光＋白ハイライト
             const dropG = ctx.createRadialGradient(
               ld.x,
               ld.y + ld.r * 0.32,
@@ -2516,7 +2536,6 @@ const GrandFinaleOverlay = ({
     if (stage === 'climax') {
       setShowClimaxCard(false);
       setPeekVideoOnly(false);
-      // 最初の620msは王冠が弾け飛ぶフルスクリーン「ビールかけ」実写風映像を邪魔せず見せ、直後に順位カードを登場させる
       const timer = setTimeout(() => {
         setShowClimaxCard(true);
       }, 620);
@@ -2542,14 +2561,12 @@ const GrandFinaleOverlay = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-stone-950 overflow-hidden select-none">
-      {/* フルスクリーン60fps リアル生ビール注ぎ＆優勝ビールかけ映像エンジン */}
       <RealisticBeerCinemaCanvas
         stage={stage}
         isMagicMode={isMagic}
         burstSeed={burstSeed}
       />
 
-      {/* 映画・テレビ特番のような上下シネマスコープ・レターボックス陰影 */}
       <div className="fixed top-0 inset-x-0 h-10 sm:h-14 bg-gradient-to-b from-black/80 via-black/35 to-transparent pointer-events-none z-10" />
       <div className="fixed bottom-0 inset-x-0 h-12 sm:h-16 bg-gradient-to-t from-black/85 via-black/35 to-transparent pointer-events-none z-10" />
 
@@ -2560,7 +2577,6 @@ const GrandFinaleOverlay = ({
         />
       )}
 
-      {/* クライマックス時：ビールかけ再噴射＆映像鑑賞トグルコントロール */}
       {stage === 'climax' && (
         <div className="fixed top-3.5 right-3.5 z-50 flex items-center gap-2">
           <button
@@ -3615,6 +3631,20 @@ export default function App() {
         cleanAnswers[c] = hostCupSelections[c].trim();
       });
 
+      const initialRoomPayload = {
+        roomCode: code,
+        hostId: authUser.uid,
+        hostTabId: tabSessionIdRef.current,
+        beers: setupValidation.trimmedBeers,
+        status: 'waiting',
+        rollingCup: null,
+        revealedOrder: [],
+        revealedAnswers: {},
+        allTrueAnswers: null,
+        dummyBeer: null,
+        createdAt: Date.now(),
+      };
+
       const secretRef = doc(
         db,
         'artifacts',
@@ -3641,19 +3671,7 @@ export default function App() {
         'beer_rooms',
         code
       );
-      await setDoc(publicRoomRef, {
-        roomCode: code,
-        hostId: authUser.uid,
-        hostTabId: tabSessionIdRef.current,
-        beers: setupValidation.trimmedBeers,
-        status: 'waiting',
-        rollingCup: null,
-        revealedOrder: [],
-        revealedAnswers: {},
-        allTrueAnswers: null,
-        dummyBeer: null,
-        createdAt: Date.now(),
-      });
+      await setDoc(publicRoomRef, initialRoomPayload);
 
       const activeMetaRef = doc(
         db,
@@ -3675,6 +3693,8 @@ export default function App() {
       hostedRoomCodeRef.current = code;
       hasAutoRoutedRef.current = true;
       setRoomCode(code);
+      setRoomData(initialRoomPayload);
+      setParticipants([]);
       setSecretAnswersData({
         roomCode: code,
         trueAnswers: cleanAnswers,
@@ -4192,15 +4212,18 @@ export default function App() {
   const cleanPublicBaseUrl = urlValidation.cleanUrl;
   const hasValidPublicUrl = urlValidation.status === 'valid';
 
-  const isShareRedirectUrl = useMemo(() => {
-    if (!hasValidPublicUrl) return false;
-    const lower = cleanPublicBaseUrl.toLowerCase();
-    return (
-      lower.includes('gemini.google.com/share') ||
-      lower.includes('g.co/gemini/share') ||
-      lower.includes('aistudio.google.com')
-    );
-  }, [hasValidPublicUrl, cleanPublicBaseUrl]);
+  const isShareRedirectUrl = useMemo(
+    () => {
+      if (!hasValidPublicUrl) return false;
+      const lower = cleanPublicBaseUrl.toLowerCase();
+      return (
+        lower.includes('gemini.google.com/share') ||
+        lower.includes('g.co/gemini/share') ||
+        lower.includes('aistudio.google.com')
+      );
+    },
+    [hasValidPublicUrl, cleanPublicBaseUrl]
+  );
 
   const encodedCustomCfg = useMemo(
     () => encodeFirebaseCfgParam(customFirebaseCfg),
@@ -4303,2287 +4326,3 @@ export default function App() {
                 className="text-amber-700 underline font-black"
               >
                 Firebase コンソール
-              </a>{' '}
-              を開き「プロジェクトを作成」（GoogleアナリティクスはOFFでOK）
-            </div>
-            <div>
-              2. 左メニュー「構築」→<strong>「Firestore Database」</strong>
-              →「データベースの作成」→<strong>「テストモードで開始」</strong>
-              で作成
-            </div>
-            <div>
-              3. プロジェクトトップの<strong>「&lt;/&gt;（ウェブ）」</strong>
-              アイコンを押し、ニックネームを入れて登録すると表示される{' '}
-              <code className="bg-amber-100 px-1.5 py-0.5 rounded">
-                const firebaseConfig = &#123; ... &#125;;
-              </code>{' '}
-              をコピーして下に貼り付け！
-            </div>
-          </div>
-
-          <form onSubmit={handleSaveCustomFirebaseConfig} className="space-y-3">
-            <textarea
-              rows={6}
-              value={fbConfigInputText}
-              onChange={(e) => setFbConfigInputText(e.target.value)}
-              placeholder={fbPlaceholder}
-              className="w-full p-3.5 rounded-2xl bg-white border-2 border-amber-400 focus:border-amber-600 text-xs font-mono text-amber-950 focus:outline-none shadow-inner"
-            />
-
-            {fbConfigError && (
-              <div className="p-3 rounded-xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-start gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                <span>{fbConfigError}</span>
-              </div>
-            )}
-
-            <button
-              type="submit"
-              className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-base shadow-xl transition flex items-center justify-center gap-2"
-            >
-              <span>接続してききビール大会アプリを開始する！</span>
-              <ArrowRight className="w-5 h-5" />
-            </button>
-          </form>
-        </div>
-      </div>
-    );
-  }
-
-  if (authLoading || initialRoutingLoading) {
-    return (
-      <div className="min-h-screen bg-gradient-to-b from-amber-950 via-amber-900 to-stone-950 flex flex-col items-center justify-center text-amber-100 p-6">
-        <Beer className="w-16 h-16 text-amber-400 animate-bounce mb-4" />
-        <p className="text-lg font-bold tracking-wider">
-          ききビール大会へ接続しています...
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div className="min-h-screen bg-gradient-to-b from-amber-950 via-amber-900 to-stone-950 text-amber-50 font-sans relative selection:bg-amber-400 selection:text-amber-950 pb-20">
-      <style>{`
-        @keyframes riseBubble {
-          0% { transform: translateY(0) scale(0.8); opacity: 0; }
-          20% { opacity: 0.7; }
-          80% { opacity: 0.5; }
-          100% { transform: translateY(-105vh) scale(1.25); opacity: 0; }
-        }
-        @keyframes fallConfetti {
-          0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
-          100% { transform: translateY(105vh) rotate(720deg); opacity: 0.85; }
-        }
-        @keyframes popReveal {
-          0% { transform: scale(0.75) rotateX(40deg); opacity: 0; }
-          70% { transform: scale(1.06) rotateX(0deg); opacity: 1; }
-          100% { transform: scale(1) rotateX(0deg); opacity: 1; }
-        }
-        @keyframes shakeHard {
-          0%, 100% { transform: translate(0, 0) rotate(0deg); }
-          20% { transform: translate(-8px, 5px) rotate(-2.5deg); }
-          40% { transform: translate(8px, -6px) rotate(2.5deg); }
-          60% { transform: translate(-7px, -4px) rotate(-1.5deg); }
-          80% { transform: translate(7px, 6px) rotate(1.5deg); }
-        }
-        @keyframes spinSlow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        @keyframes flashBang {
-          0% { opacity: 0.95; }
-          100% { opacity: 0; }
-        }
-        @keyframes slamDown {
-          0% { transform: scale(2.1) translateY(-30px); opacity: 0; }
-          65% { transform: scale(0.94) translateY(4px); opacity: 1; }
-          100% { transform: scale(1) translateY(0); opacity: 1; }
-        }
-        @keyframes stampSlam {
-          0% { transform: scale(2.8) rotate(-14deg); opacity: 0; }
-          65% { transform: scale(0.92) rotate(2deg); opacity: 1; }
-          100% { transform: scale(1) rotate(-2deg); opacity: 1; }
-        }
-        @keyframes fireworkBurst {
-          0% { transform: translate(-50%, -50%) scale(0.1); opacity: 1; }
-          75% { opacity: 0.85; }
-          100% { transform: translate(-50%, -50%) scale(1.85); opacity: 0; }
-        }
-        .animate-pop-reveal {
-          animation: popReveal 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-        }
-      `}</style>
-
-      <BeerBubblesBackground />
-
-      <CupRevealCutInModal
-        cutIn={enrichedCupCutIn}
-        onClose={() => setCupCutIn(null)}
-      />
-
-      <GrandFinaleOverlay
-        stage={finaleStage}
-        isHostView={viewMode === 'host_room'}
-        myResult={myFinalResult}
-        topWinners={finalRankingInfo.rankedParticipants.filter(
-          (p) => p.rank === 1
-        )}
-        dummyBeer={finalRankingInfo.dummyBeer}
-        onReplayShower={() =>
-          playSoundEffect('beer_pop_shower', soundEnabledRef.current)
-        }
-        onComplete={() => {
-          setFinaleStage('done');
-          fadeOutConfettiSoon();
-        }}
-      />
-
-      {confettiPhase !== 'hidden' &&
-        (finaleStage === 'done' || finaleStage === 'idle') &&
-        ((viewMode === 'player' && myFinalResult?.rank === 1) ||
-          viewMode === 'host_room') && (
-          <VictoryConfetti fading={confettiPhase === 'fading'} />
-        )}
-
-      <header className="relative z-20 bg-gradient-to-b from-amber-50 via-amber-100 to-amber-200/95 text-amber-950 shadow-lg border-b-4 border-amber-400">
-        <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-          <button
-            onClick={() => {
-              if (viewMode !== 'home') {
-                manualModeSelectedRef.current = true;
-                setViewMode('home');
-              }
-            }}
-            className="flex items-center gap-2.5 text-left group"
-          >
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 flex items-center justify-center text-white shadow-md group-hover:scale-105 transition">
-              <Beer className="w-6 h-6" />
-            </div>
-            <div>
-              <div className="text-[11px] font-extrabold tracking-widest text-amber-700 uppercase">
-                BLIND BEER TASTING PARTY
-              </div>
-              <h1 className="text-lg sm:text-xl font-black tracking-tight text-amber-950 flex items-center gap-1">
-                ききビール大会
-                <Sparkles className="w-4 h-4 text-amber-600 inline" />
-              </h1>
-            </div>
-          </button>
-
-          <div className="flex items-center gap-2">
-            <button
-              onClick={() => setShowSimBar((s) => !s)}
-              className={`px-2.5 py-1.5 rounded-xl text-xs font-bold border transition flex items-center gap-1 ${
-                showSimBar
-                  ? 'bg-amber-900 text-amber-100 border-amber-800'
-                  : 'bg-white/80 text-amber-900 border-amber-300 hover:bg-white'
-              }`}
-            >
-              <Users className="w-3.5 h-3.5" />
-              <span>テスト切替</span>
-            </button>
-
-            <button
-              onClick={() => setSoundEnabled((s) => !s)}
-              className="p-2 rounded-xl bg-white/80 hover:bg-white text-amber-900 border border-amber-300 transition"
-            >
-              {soundEnabled ? (
-                <Volume2 className="w-4 h-4" />
-              ) : (
-                <VolumeX className="w-4 h-4 text-stone-400" />
-              )}
-            </button>
-          </div>
-        </div>
-
-        {showSimBar && (
-          <div className="bg-amber-950/95 text-amber-100 px-4 py-2.5 border-t border-amber-700 text-xs">
-            <div className="max-w-4xl mx-auto flex flex-wrap items-center justify-between gap-2">
-              <div className="flex flex-wrap items-center gap-1.5">
-                <span className="font-bold text-amber-300 mr-1">
-                  🧪 1台テスト切替:
-                </span>
-                {roomCode && roomData?.hostId === authUser?.uid && (
-                  <button
-                    onClick={() => setViewMode('host_room')}
-                    className={`px-2.5 py-1 rounded-lg font-bold transition ${
-                      viewMode === 'host_room'
-                        ? 'bg-amber-400 text-amber-950 shadow'
-                        : 'bg-amber-900/80 text-amber-200 hover:bg-amber-800'
-                    }`}
-                  >
-                    👑 司会者画面
-                  </button>
-                )}
-
-                {simulatedProfiles.map((prof) => {
-                  const isSelected =
-                    viewMode === 'player' && activeActorId === prof.id;
-                  return (
-                    <button
-                      key={prof.id}
-                      onClick={() => {
-                        if (!roomCode) {
-                          showToast('先にルームを作成してください', 'info');
-                          return;
-                        }
-                        setActiveActorId(prof.id);
-                        setIsEditingSubmitted(false);
-                        setViewMode('player');
-                      }}
-                      className={`px-2.5 py-1 rounded-lg font-bold transition ${
-                        isSelected
-                          ? 'bg-emerald-400 text-emerald-950 shadow'
-                          : 'bg-stone-800 text-amber-200 hover:bg-stone-700'
-                      }`}
-                    >
-                      🍺 {prof.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              <button
-                onClick={handleSimulateAnotherPlayer}
-                className="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-amber-950 font-extrabold flex items-center gap-1 transition shadow"
-              >
-                <UserPlus className="w-3.5 h-3.5" />
-                別の回答者スマホをシミュレート追加
-              </button>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {toastMsg && (
-        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 px-5 py-3 rounded-2xl shadow-2xl border flex items-center gap-2.5 max-w-md w-[92%] backdrop-blur-md transition-all bg-amber-50/95 text-amber-950 border-amber-400 font-bold text-sm">
-          {toastMsg.type === 'error' ? (
-            <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-          ) : (
-            <Sparkles className="w-5 h-5 text-amber-600 shrink-0" />
-          )}
-          <span>{toastMsg.text}</span>
-        </div>
-      )}
-
-      <main className="relative z-10 max-w-4xl mx-auto px-4 pt-6 sm:pt-8">
-        {viewMode === 'home' && (
-          <div className="space-y-7">
-            {activeRoomMeta?.roomCode &&
-              activeRoomMeta.status !== 'finished' && (
-                <div className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 text-emerald-950 rounded-3xl p-5 sm:p-6 shadow-[0_12px_40px_rgba(16,185,129,0.35)] border-4 border-emerald-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div className="space-y-1">
-                    <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-emerald-950 text-emerald-300 text-xs font-black tracking-wider">
-                      <Sparkles className="w-3.5 h-3.5" />
-                      <span>LIVE TOURNAMENT / 現在開催中！</span>
-                    </div>
-                    <h2 className="text-xl sm:text-2xl font-black text-emerald-950">
-                      現在開催中のききビール大会があります！
-                    </h2>
-                    <p className="text-xs sm:text-sm font-bold text-emerald-900/85">
-                      コード入力不要で、ボタンを押すだけですぐに参加できます🍺
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setRoomCode(activeRoomMeta.roomCode);
-                      if (activeRoomMeta.hostId === authUser?.uid) {
-                        setViewMode('host_room');
-                      } else {
-                        setViewMode('player');
-                      }
-                    }}
-                    className="px-6 py-4 rounded-2xl bg-emerald-950 hover:bg-stone-900 text-emerald-300 font-black text-base shadow-lg transition flex items-center justify-center gap-2 shrink-0"
-                  >
-                    <span>
-                      {activeRoomMeta.hostId === authUser?.uid
-                        ? '司会者画面へ戻る'
-                        : '今すぐ大会に参加する'}
-                    </span>
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                </div>
-              )}
-
-            <div className="bg-gradient-to-br from-amber-500/20 via-amber-400/10 to-amber-900/40 border-2 border-amber-400/40 rounded-3xl p-6 sm:p-9 text-center shadow-2xl backdrop-blur-sm relative overflow-hidden">
-              <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-amber-400/20 border border-amber-300/40 text-amber-200 text-xs font-bold mb-3">
-                <PartyPopper className="w-4 h-4 text-amber-300" />
-                <span>5種から注がれた4杯を当てろ！幻の1本に要注意！</span>
-              </div>
-              <h2 className="text-3xl sm:text-5xl font-black text-transparent bg-clip-text bg-gradient-to-r from-amber-100 via-yellow-300 to-amber-400 leading-tight mb-3">
-                みんなで盛り上がる！
-                <br />
-                ききビール大会
-              </h2>
-              <p className="text-amber-100/85 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
-                司会者が4杯（カップA〜D）の正解を設定すると
-                <strong>招待QRコード</strong>
-                が表示されます。参加者はスマホのカメラでQRコードを読み取るだけで、すぐに入室・回答できます！
-              </p>
-            </div>
-
-            <div className="bg-gradient-to-b from-amber-50 to-amber-100/95 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-              <div className="space-y-2 max-w-xl">
-                <div className="flex items-center gap-3">
-                  <div className="w-12 h-12 rounded-2xl bg-gradient-to-br from-amber-500 to-amber-700 text-white flex items-center justify-center shadow-lg shrink-0">
-                    <Crown className="w-7 h-7" />
-                  </div>
-                  <span className="text-xs font-extrabold uppercase tracking-wider text-amber-700 bg-amber-200 px-3 py-1 rounded-full">
-                    HOST / 司会・幹事の方はこちら
-                  </span>
-                </div>
-                <h3 className="text-2xl sm:text-3xl font-black pt-1">
-                  司会者として大会を開く
-                </h3>
-                <p className="text-sm text-amber-900/80 leading-relaxed">
-                  5種類のビール候補と、カップ A〜D
-                  に注いだ4種類の正解を設定すると、すぐに参加用QRコードが表示されます。
-                </p>
-              </div>
-
-              <div className="w-full md:w-auto shrink-0 space-y-2.5">
-                <button
-                  onClick={() => {
-                    manualModeSelectedRef.current = true;
-                    setSetupStep(1);
-                    setViewMode('host_setup');
-                  }}
-                  className="w-full md:w-auto py-4 px-8 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
-                >
-                  <QrCode className="w-6 h-6" />
-                  <span>正解を設定してQRを発行する</span>
-                  <ArrowRight className="w-5 h-5" />
-                </button>
-
-                {hostAppShareUrl && !isSandboxEnv && (
-                  <button
-                    type="button"
-                    onClick={() =>
-                      copyToClipboard(hostAppShareUrl, 'host_share')
-                    }
-                    className="w-full py-2.5 px-4 rounded-xl bg-amber-200/90 hover:bg-amber-300 text-amber-950 font-black text-xs transition flex items-center justify-center gap-1.5"
-                  >
-                    {copiedType === 'host_share' ? (
-                      <Check className="w-4 h-4 text-emerald-700" />
-                    ) : (
-                      <Share2 className="w-4 h-4" />
-                    )}
-                    <span>別の司会者にこのアプリのリンクを送る（URLコピー）</span>
-                  </button>
-                )}
-
-                {roomCode && roomData?.hostId === authUser?.uid && (
-                  <button
-                    onClick={() => setViewMode('host_room')}
-                    className="w-full py-2.5 px-4 rounded-xl bg-amber-200/80 hover:bg-amber-300/80 text-amber-950 font-bold text-xs transition"
-                  >
-                    開催中の司会者画面に戻る
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="bg-amber-950/60 border border-amber-500/30 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-              <div className="flex items-start gap-3">
-                <HelpCircle className="w-6 h-6 text-amber-400 shrink-0 mt-0.5" />
-                <div className="text-xs sm:text-sm text-amber-100/90 leading-relaxed">
-                  <span className="font-extrabold text-amber-300">
-                    1台のスマホ・PCでテストしたい場合：
-                  </span>
-                  司会者でルームを作成した後、画面上の「テスト切替」または募集画面の「デモ回答者を追加」ボタンを使うと、1人でも全問正解演出や「魔法の舌コメント」を体験できます！
-                </div>
-              </div>
-              <div className="flex items-center gap-2 shrink-0">
-                {customFirebaseCfg && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      try {
-                        window.localStorage.removeItem(STORAGE_FB_CFG_KEY);
-                      } catch (e) {
-                        // ignore
-                      }
-                      setCustomFirebaseCfg(null);
-                      setActiveFirebaseConfig(null);
-                    }}
-                    className="px-3 py-2 rounded-xl bg-stone-800 hover:bg-stone-700 text-amber-200/80 text-xs font-bold transition"
-                  >
-                    DB設定変更
-                  </button>
-                )}
-                <button
-                  onClick={() => setShowSimBar(true)}
-                  className="px-4 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold transition"
-                >
-                  テスト切替バーを表示
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
-
-        {viewMode === 'host_setup' && (
-          <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
-            <div className="flex items-center justify-between border-b border-amber-200 pb-4">
-              <button
-                onClick={() =>
-                  setupStep === 1 ? setViewMode('home') : setSetupStep(1)
-                }
-                className="flex items-center gap-1 text-xs sm:text-sm font-bold text-amber-800 hover:text-amber-950"
-              >
-                <ChevronLeft className="w-4 h-4" />
-                <span>
-                  {setupStep === 1 ? 'トップへ戻る' : 'ステップ1へ戻る'}
-                </span>
-              </button>
-
-              <div className="flex items-center gap-2 text-xs font-extrabold">
-                <span
-                  className={`px-3 py-1 rounded-full ${
-                    setupStep === 1
-                      ? 'bg-amber-500 text-amber-950'
-                      : 'bg-amber-200 text-amber-800'
-                  }`}
-                >
-                  1. {candidateBeers.length}種のビール設定
-                </span>
-                <span className="text-amber-400">→</span>
-                <span
-                  className={`px-3 py-1 rounded-full ${
-                    setupStep === 2
-                      ? 'bg-amber-500 text-amber-950'
-                      : 'bg-amber-200 text-amber-800'
-                  }`}
-                >
-                  2. 4杯の正解入力
-                </span>
-              </div>
-            </div>
-
-            {setupStep === 1 && (
-              <div className="space-y-6">
-                <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
-                  <div>
-                    <span className="text-xs font-extrabold text-amber-700 bg-amber-200 px-2.5 py-1 rounded-full">
-                      STEP 1 / 2
-                    </span>
-                    <h2 className="text-2xl font-black mt-2">
-                      候補となる{candidateBeers.length}種類のビールを設定
-                    </h2>
-                    <p className="text-sm text-amber-800 mt-1">
-                      予定銘柄がセットされています。当日のラインナップに合わせて自由に編集・入れ替えできます。
-                    </p>
-                  </div>
-
-                  <div className="inline-flex rounded-xl bg-amber-200/80 p-1 shrink-0 self-start sm:self-auto">
-                    <button
-                      type="button"
-                      onClick={() => handleChangeCandidateCount(5)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-black transition ${
-                        candidateBeers.length === 5
-                          ? 'bg-amber-600 text-white shadow'
-                          : 'text-amber-900 hover:bg-amber-300/60'
-                      }`}
-                    >
-                      5種類（標準）
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => handleChangeCandidateCount(6)}
-                      className={`px-3 py-1.5 rounded-lg text-xs font-black transition ${
-                        candidateBeers.length === 6
-                          ? 'bg-amber-600 text-white shadow'
-                          : 'text-amber-900 hover:bg-amber-300/60'
-                      }`}
-                    >
-                      6種類すべて入れる
-                    </button>
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {candidateBeers.map((beer, idx) => (
-                    <div
-                      key={idx}
-                      className="bg-white rounded-2xl p-3.5 border-2 border-amber-200 focus-within:border-amber-500 shadow-sm transition"
-                    >
-                      <label className="block text-xs font-extrabold text-amber-700 mb-1">
-                        エントリー No.{idx + 1}
-                      </label>
-                      <div className="flex items-center gap-2">
-                        <Beer className="w-5 h-5 text-amber-500 shrink-0" />
-                        <input
-                          type="text"
-                          value={beer}
-                          onChange={(e) =>
-                            handleBeerNameChange(idx, e.target.value)
-                          }
-                          placeholder={`ビール ${idx + 1} の名前`}
-                          className="w-full font-bold text-sm sm:text-base text-amber-950 focus:outline-none bg-transparent"
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-
-                {unusedPlannedBeers.length > 0 && (
-                  <div className="p-3.5 rounded-2xl bg-amber-100/90 border border-amber-300 space-y-2">
-                    <div className="text-xs font-extrabold text-amber-900">
-                      💡 予定リストの控え銘柄（押すとNo.{candidateBeers.length}と入れ替え、または「6種類すべて入れる」で追加可能）：
-                    </div>
-                    <div className="flex flex-wrap gap-2">
-                      {unusedPlannedBeers.map((presetName) => (
-                        <button
-                          key={presetName}
-                          type="button"
-                          onClick={() =>
-                            handleBeerNameChange(
-                              candidateBeers.length - 1,
-                              presetName
-                            )
-                          }
-                          className="px-3 py-1.5 rounded-xl bg-white hover:bg-amber-200 border border-amber-400 text-amber-950 text-xs font-black shadow-sm transition"
-                        >
-                          ⇄ 「{presetName}」をNo.{candidateBeers.length}に入れる
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                )}
-
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setCandidateBeers([...DEFAULT_BEERS]);
-                      setHostCupSelections(
-                        makeDefaultHostSelections(DEFAULT_BEERS)
-                      );
-                    }}
-                    className="text-xs font-bold text-amber-700 hover:text-amber-900 underline"
-                  >
-                    予定5種類の初期値に戻す
-                  </button>
-                </div>
-
-                {!setupValidation.isStep1Valid && (
-                  <div className="p-3.5 rounded-2xl bg-rose-100 border border-rose-300 text-rose-900 text-xs font-bold flex items-center gap-2">
-                    <AlertCircle className="w-4 h-4 shrink-0" />
-                    <span>
-                      すべてのビール名を入力し、同じ名前が重複しないようにしてください。
-                    </span>
-                  </div>
-                )}
-
-                <button
-                  disabled={!setupValidation.isStep1Valid}
-                  onClick={() => {
-                    const validSet = new Set(setupValidation.trimmedBeers);
-                    const currentVals = CUP_LABELS.map(
-                      (c) => hostCupSelections[c]
-                    );
-                    if (currentVals.some((v) => !validSet.has(v))) {
-                      setHostCupSelections(
-                        makeDefaultHostSelections(setupValidation.trimmedBeers)
-                      );
-                    }
-                    setSetupStep(2);
-                  }}
-                  className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 to-amber-500 hover:from-amber-500 hover:to-yellow-500 disabled:opacity-40 text-white font-black text-base shadow-lg transition flex items-center justify-center gap-2"
-                >
-                  <span>次へ：カップA〜Dの正解を設定する</span>
-                  <ArrowRight className="w-5 h-5" />
-                </button>
-              </div>
-            )}
-
-            {setupStep === 2 && (
-              <div className="space-y-6">
-                <div>
-                  <span className="text-xs font-extrabold text-amber-700 bg-amber-200 px-2.5 py-1 rounded-full">
-                    STEP 2 / 2 （回答者には秘密！）
-                  </span>
-                  <h2 className="text-2xl font-black mt-2">
-                    カップ A〜D に注いだ4種類（正解）を選択
-                  </h2>
-                  <p className="text-sm text-amber-800 mt-1">
-                    それぞれ異なる4種類のビールを選んでください。選ばれなかった残りのビールが「注がれていない幻のダミービール」になります！
-                  </p>
-                </div>
-
-                <div className="flex justify-end">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const shuffled = [...setupValidation.trimmedBeers].sort(
-                        () => Math.random() - 0.5
-                      );
-                      setHostCupSelections(makeDefaultHostSelections(shuffled));
-                    }}
-                    className="px-3.5 py-2 rounded-xl bg-amber-200/80 hover:bg-amber-300 text-amber-950 text-xs font-extrabold flex items-center gap-1.5 transition"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    ランダムに4杯を割り当てる
-                  </button>
-                </div>
-
-                <div className="space-y-3">
-                  {CUP_LABELS.map((cup) => {
-                    const selectedVal = hostCupSelections[cup];
-                    const duplicateWithOther = CUP_LABELS.some(
-                      (other) =>
-                        other !== cup && hostCupSelections[other] === selectedVal
-                    );
-
-                    return (
-                      <div
-                        key={cup}
-                        className={`p-3.5 sm:p-4 rounded-2xl border-2 flex flex-col sm:flex-row sm:items-center justify-between gap-3 transition ${
-                          duplicateWithOther
-                            ? 'bg-rose-50 border-rose-400'
-                            : 'bg-white border-amber-200'
-                        }`}
-                      >
-                        <div className="flex items-center gap-3">
-                          <div className="w-11 h-11 rounded-2xl bg-gradient-to-br from-amber-400 to-amber-600 text-white font-black text-xl flex items-center justify-center shadow">
-                            {cup}
-                          </div>
-                          <div>
-                            <div className="font-black text-base text-amber-950">
-                              カップ {cup} に注いだビール
-                            </div>
-                            {duplicateWithOther && (
-                              <div className="text-xs font-bold text-rose-600">
-                                ※他のカップと同じビールが選ばれています
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        <select
-                          value={selectedVal}
-                          onChange={(e) =>
-                            setHostCupSelections((prev) => ({
-                              ...prev,
-                              [cup]: e.target.value,
-                            }))
-                          }
-                          className="sm:w-72 px-4 py-3 rounded-xl bg-amber-50 border-2 border-amber-300 font-bold text-sm text-amber-950 focus:outline-none focus:border-amber-600"
-                        >
-                          {setupValidation.trimmedBeers.map((beerName) => (
-                            <option key={beerName} value={beerName}>
-                              {beerName}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {setupValidation.isStep2Valid ? (
-                  <div className="p-4 sm:p-5 rounded-2xl bg-gradient-to-r from-purple-950 to-indigo-950 text-amber-50 border-2 border-purple-400/50 shadow-lg flex items-start sm:items-center gap-3.5">
-                    <div className="w-12 h-12 rounded-2xl bg-purple-500/30 border border-purple-300/40 flex items-center justify-center shrink-0">
-                      <Sparkles className="w-6 h-6 text-purple-200" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-extrabold uppercase tracking-wider text-purple-300">
-                        注がれていないダミー（幻のビール）
-                      </div>
-                      <div className="text-lg sm:text-xl font-black text-amber-300 mt-0.5">
-                        {setupValidation.dummyBeer}
-                      </div>
-                      <div className="text-xs text-purple-200/90 mt-0.5">
-                        ※このビールを回答に選んだ人には、結果発表で「飲んでもいないビールの味を感じるなんて魔法の舌ですね！」と表示されます！
-                      </div>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-300 text-rose-900 text-sm font-bold flex items-center gap-2.5">
-                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0" />
-                    <span>
-                      カップ A〜D
-                      には重複なしで4種類の異なるビールを選択してください。
-                    </span>
-                  </div>
-                )}
-
-                <button
-                  disabled={!setupValidation.isStep2Valid || isCreatingRoom}
-                  onClick={handleCreateRoom}
-                  className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 disabled:opacity-40 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
-                >
-                  <QrCode className="w-6 h-6" />
-                  <span>
-                    {isCreatingRoom
-                      ? 'QRコードを作成中...'
-                      : '正解を確定して招待QRコードを表示する！'}
-                  </span>
-                </button>
-              </div>
-            )}
-          </div>
-        )}
-
-        {viewMode === 'host_room' && roomData && (
-          <div className="space-y-6">
-            {showQrZoomModal && hasValidPublicUrl && (
-              <div
-                onClick={() => setShowQrZoomModal(false)}
-                className="fixed inset-0 z-50 bg-black/90 backdrop-blur-md flex items-center justify-center p-4"
-              >
-                <div
-                  onClick={(e) => e.stopPropagation()}
-                  className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 max-w-md w-full text-center border-4 border-amber-400 shadow-[0_0_80px_rgba(251,191,36,0.65)] space-y-4 relative"
-                >
-                  <button
-                    type="button"
-                    onClick={() => setShowQrZoomModal(false)}
-                    className="absolute top-4 right-4 p-2 rounded-full bg-amber-200 hover:bg-amber-300 text-amber-950 transition"
-                    aria-label="閉じる"
-                  >
-                    <X className="w-5 h-5" />
-                  </button>
-
-                  <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-400 text-amber-950 font-black text-xs">
-                    <QrCode className="w-4 h-4" />
-                    <span>カメラで読み取るだけで即参加！</span>
-                  </div>
-
-                  <h3 className="text-2xl font-black text-amber-950">
-                    ききビール大会 参加QRコード
-                  </h3>
-
-                  <div className="bg-white p-4 rounded-3xl border-4 border-amber-300 shadow-inner inline-block">
-                    <img
-                      src={qrImageUrl}
-                      alt="参加用QRコード（拡大）"
-                      className="w-72 h-72 sm:w-80 sm:h-80 object-contain mx-auto"
-                    />
-                  </div>
-
-                  <div className="p-3 rounded-2xl bg-emerald-100 border border-emerald-300 text-emerald-950 font-black text-sm">
-                    🍺 現在 {participants.length} 名が参加中（回答提出:{' '}
-                    {participants.filter((p) => p.submitted).length} 名）
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowQrZoomModal(false)}
-                    className="w-full py-3 rounded-2xl bg-amber-950 text-amber-200 font-black text-sm hover:bg-stone-900 transition"
-                  >
-                    司会者画面に戻る
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <div className="bg-amber-950/80 border-2 border-amber-400/50 rounded-3xl p-4 sm:p-5 flex flex-wrap items-center justify-between gap-3 shadow-xl backdrop-blur-md">
-              <div className="flex items-center gap-3">
-                <div className="w-11 h-11 rounded-2xl bg-amber-400 text-amber-950 flex items-center justify-center font-black shadow">
-                  <Crown className="w-6 h-6" />
-                </div>
-                <div>
-                  <div className="text-xs font-bold text-amber-300">
-                    司会者コントロール画面
-                  </div>
-                  <div className="text-lg font-black text-white">
-                    ききビール大会 進行パネル
-                  </div>
-                </div>
-              </div>
-
-              <div className="flex items-center gap-2">
-                <span className="px-3 py-1.5 rounded-full text-xs font-extrabold bg-amber-400/20 border border-amber-300/40 text-amber-200">
-                  {roomData.status === 'waiting' && '📣 QR参加＆回答受付中'}
-                  {roomData.status === 'revealing' && '🥁 正解発表中'}
-                  {roomData.status === 'finished' && '🏆 最終結果発表済み'}
-                </span>
-                <button
-                  onClick={handleSimulateAnotherPlayer}
-                  className="px-3 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-emerald-950 font-extrabold text-xs transition shadow"
-                >
-                  + 別回答者として試す
-                </button>
-              </div>
-            </div>
-
-            {roomData.status === 'waiting' && (
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                <div className="lg:col-span-6 bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-300 flex flex-col justify-between space-y-4">
-                  <div className="text-center space-y-1">
-                    <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-amber-950 font-black text-xs">
-                      <QrCode className="w-3.5 h-3.5" />
-                      <span>SCAN TO JOIN / コード入力不要！</span>
-                    </span>
-                    <h3 className="text-xl sm:text-2xl font-black text-amber-950 pt-1">
-                      スマホでこのQRコードを読み取って参加！
-                    </h3>
-                    <p className="text-xs font-bold text-amber-800">
-                      読み取るとそのままニックネーム入力＆回答画面に入れます
-                    </p>
-                  </div>
-
-                  {hasValidPublicUrl && !showUrlConfig ? (
-                    <div className="w-full flex flex-col items-center text-center bg-white rounded-3xl p-5 border-2 border-amber-300 shadow-inner space-y-3">
-                      <button
-                        type="button"
-                        onClick={() => setShowQrZoomModal(true)}
-                        className="group relative rounded-2xl overflow-hidden focus:outline-none"
-                      >
-                        <img
-                          src={qrImageUrl}
-                          alt="参加用QRコード"
-                          className="w-60 h-60 sm:w-64 sm:h-64 object-contain mx-auto transition group-hover:scale-[1.02]"
-                        />
-                      </button>
-
-                      <div className="flex flex-wrap items-center justify-center gap-2">
-                        <button
-                          type="button"
-                          onClick={() => setShowQrZoomModal(true)}
-                          className="px-4 py-2 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-950 font-black text-xs inline-flex items-center gap-1.5 border border-amber-300 transition"
-                        >
-                          <Maximize2 className="w-3.5 h-3.5" />
-                          <span>QRを全画面拡大</span>
-                        </button>
-
-                        <a
-                          href={inviteUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="px-3.5 py-2 rounded-xl bg-emerald-100 hover:bg-emerald-200 text-emerald-950 font-black text-xs inline-flex items-center gap-1.5 border border-emerald-300 transition"
-                        >
-                          <ExternalLink className="w-3.5 h-3.5" />
-                          <span>このリンクを別タブで開く</span>
-                        </a>
-                      </div>
-                    </div>
-                  ) : (
-                    <div className="w-full rounded-3xl bg-white border-2 border-amber-400 p-5 space-y-3 shadow-inner">
-                      <div className="flex items-start gap-2.5 text-left">
-                        <Share2 className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
-                        <div className="space-y-1">
-                          <div className="text-sm font-black text-amber-950">
-                            📱 公開URLを貼り付けるとQRコードが表示されます
-                          </div>
-                          <p className="text-xs font-bold text-amber-800 leading-relaxed">
-                            GitHub Pages 等で公開したURLを貼り付けてください（GitHub
-                            Pages 上で開いている場合は自動で表示されます）。
-                          </p>
-                        </div>
-                      </div>
-
-                      <input
-                        type="text"
-                        value={baseUrlInput}
-                        onChange={(e) => handleBaseUrlChange(e.target.value)}
-                        placeholder="https://...github.io/blind-beer-tasting/ を貼り付け"
-                        className="w-full px-3.5 py-3 rounded-xl bg-amber-50 border-2 border-amber-400 focus:border-amber-600 text-xs sm:text-sm font-bold text-amber-950 placeholder:text-stone-400 focus:outline-none"
-                      />
-
-                      {urlValidation.message && (
-                        <p className="text-xs font-bold text-rose-700 bg-rose-50 border border-rose-200 rounded-xl p-2.5 flex items-start gap-1.5">
-                          <AlertCircle className="w-4 h-4 shrink-0 mt-0.5" />
-                          <span>{urlValidation.message}</span>
-                        </p>
-                      )}
-
-                      {hasValidPublicUrl && showUrlConfig && (
-                        <button
-                          type="button"
-                          onClick={() => setShowUrlConfig(false)}
-                          className="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs transition"
-                        >
-                          このURLでQRコードを表示する
-                        </button>
-                      )}
-                    </div>
-                  )}
-
-                  <div className="space-y-2">
-                    {hasValidPublicUrl && !showUrlConfig && (
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => copyToClipboard(inviteUrl, 'url')}
-                          className="py-3 px-4 rounded-2xl bg-amber-200 hover:bg-amber-300 text-amber-950 text-xs font-black flex items-center justify-center gap-1.5 transition"
-                        >
-                          {copiedType === 'url' ? (
-                            <Check className="w-4 h-4 text-emerald-700" />
-                          ) : (
-                            <Copy className="w-4 h-4" />
-                          )}
-                          <span>参加URLをコピー</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() =>
-                            copyToClipboard(inviteShareMessage, 'message')
-                          }
-                          className="py-3 px-4 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white text-xs font-black flex items-center justify-center gap-1.5 transition shadow"
-                        >
-                          {copiedType === 'message' ? (
-                            <Check className="w-4 h-4" />
-                          ) : (
-                            <Share2 className="w-4 h-4" />
-                          )}
-                          <span>LINE・チャット招待文をコピー</span>
-                        </button>
-                      </div>
-                    )}
-
-                    {hasValidPublicUrl && !showUrlConfig && (
-                      <div className="pt-1 text-center">
-                        <button
-                          type="button"
-                          onClick={() => setShowUrlConfig(true)}
-                          className="text-[11px] font-bold text-amber-700 hover:text-amber-950 underline inline-flex items-center gap-1"
-                        >
-                          <Link2 className="w-3 h-3" />
-                          <span>QRコードのリンク先URLを変更する</span>
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="lg:col-span-6 bg-stone-900/90 border-2 border-amber-500/40 rounded-3xl p-6 shadow-2xl flex flex-col justify-between space-y-5">
-                  <div>
-                    <div className="flex items-center justify-between mb-4">
-                      <div>
-                        <h3 className="text-xl font-black text-amber-100 flex items-center gap-2">
-                          <Users className="w-5 h-5 text-amber-400" />
-                          <span>参加メンバー状況</span>
-                        </h3>
-                        <p className="text-xs text-amber-200/70 mt-0.5">
-                          回答提出済み:{' '}
-                          <strong className="text-amber-300 text-sm">
-                            {participants.filter((p) => p.submitted).length}
-                          </strong>{' '}
-                          / {participants.length} 名
-                        </p>
-                      </div>
-
-                      <button
-                        onClick={handleAddDemoParticipants}
-                        className="px-3 py-1.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 text-xs font-bold flex items-center gap-1 transition"
-                      >
-                        <UserPlus className="w-3.5 h-3.5" />
-                        <span>デモ回答者を追加</span>
-                      </button>
-                    </div>
-
-                    {participants.length === 0 ? (
-                      <div className="py-12 px-4 rounded-2xl border-2 border-dashed border-amber-500/30 text-center space-y-2">
-                        <GlassWater className="w-10 h-10 text-amber-400/60 mx-auto animate-pulse" />
-                        <p className="text-sm font-bold text-amber-200/80">
-                          回答者の参加を待っています...
-                        </p>
-                        <p className="text-xs text-amber-200/50">
-                          QRコードを読み取るか、「デモ回答者を追加」で動作を試せます
-                        </p>
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5 max-h-80 overflow-y-auto pr-1">
-                        {participants.map((p) => (
-                          <div
-                            key={p.id}
-                            className="p-3.5 rounded-2xl bg-stone-950/80 border border-amber-500/25 flex items-center justify-between gap-2"
-                          >
-                            <div className="flex items-center gap-2.5 min-w-0">
-                              <div
-                                className={`w-9 h-9 rounded-xl flex items-center justify-center font-black text-sm shrink-0 ${
-                                  p.submitted
-                                    ? 'bg-emerald-500 text-emerald-950'
-                                    : 'bg-amber-500/20 text-amber-300'
-                                }`}
-                              >
-                                {p.nickname?.slice(0, 1) || '🍺'}
-                              </div>
-                              <div className="truncate">
-                                <div className="font-bold text-sm text-amber-50 truncate">
-                                  {p.nickname}
-                                </div>
-                                {p.isDemo && (
-                                  <span className="text-[10px] text-amber-400/80 font-semibold">
-                                    デモ参加者
-                                  </span>
-                                )}
-                              </div>
-                            </div>
-
-                            {p.submitted ? (
-                              <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-extrabold flex items-center gap-1 shrink-0">
-                                <CheckCircle2 className="w-3.5 h-3.5" />
-                                回答提出済み
-                              </span>
-                            ) : (
-                              <span className="px-3 py-1 rounded-full bg-amber-500/20 border border-amber-400/30 text-amber-300 text-xs font-bold animate-pulse shrink-0">
-                                回答中...
-                              </span>
-                            )}
-                          </div>
-                        ))}
-                      </div>
-                    )}
-                  </div>
-
-                  {secretAnswersData && (
-                    <details className="bg-stone-950/70 rounded-2xl p-3 border border-amber-500/20 text-xs">
-                      <summary className="cursor-pointer font-bold text-amber-300/90 flex items-center gap-1.5">
-                        <Eye className="w-3.5 h-3.5" />
-                        <span>
-                          司会者用：設定した正解と幻ビールをこっそり確認
-                        </span>
-                      </summary>
-                      <div className="mt-2.5 pt-2.5 border-t border-stone-800 space-y-1 text-amber-100/80">
-                        {CUP_LABELS.map((c) => (
-                          <div key={c} className="flex justify-between">
-                            <span className="font-bold text-amber-400">
-                              カップ {c}:
-                            </span>
-                            <span>{secretAnswersData.trueAnswers?.[c]}</span>
-                          </div>
-                        ))}
-                        <div className="flex justify-between pt-1 text-purple-300 font-bold">
-                          <span>幻のダミー:</span>
-                          <span>{secretAnswersData.dummyBeer}</span>
-                        </div>
-                      </div>
-                    </details>
-                  )}
-
-                  <button
-                    onClick={handleStartRevealPhase}
-                    disabled={
-                      participants.filter((p) => p.submitted).length === 0
-                    }
-                    className="w-full py-4 px-6 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 hover:from-amber-300 hover:to-yellow-300 disabled:opacity-40 text-amber-950 font-black text-base shadow-xl transition flex items-center justify-center gap-2"
-                  >
-                    <Play className="w-5 h-5 fill-current" />
-                    <span>回答を締め切って正解発表へ進む！</span>
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {roomData.status === 'revealing' && (
-              <div className="space-y-6">
-                <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-amber-200 pb-4">
-                    <div>
-                      <span className="text-xs font-extrabold bg-amber-200 text-amber-900 px-3 py-1 rounded-full">
-                        STEP 4：ドキドキ正解発表
-                      </span>
-                      <h2 className="text-2xl sm:text-3xl font-black mt-2">
-                        カップ A から順番に正解を発表！
-                      </h2>
-                      <p className="text-sm text-amber-800 mt-0.5">
-                        ボタンを押すと回答者全員のスマホ画面がリアルタイムでめくれます！
-                      </p>
-                    </div>
-                    <div className="text-right">
-                      <span className="text-xs font-bold text-amber-700">
-                        発表済み
-                      </span>
-                      <div className="text-2xl font-black text-amber-950">
-                        {visibleRevealedCount} / {TOTAL_CUPS} 杯
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="space-y-4">
-                    {CUP_LABELS.map((cup, idx) => {
-<BeerCanVisual beerName={revealedBeer} size="md" className="mr-2 align-middle" />
-{revealedBeer}                      const isCurrentlyRolling =
-                        activeRollingCup === cup ||
-                        (revealingCup === cup && !revealedBeer);
-                      const isRevealed =
-                        Boolean(revealedBeer) && !isCurrentlyRolling;
-
-                      const prevCupRevealed =
-                        idx === 0 ||
-                        (Boolean(
-                          roomData.revealedAnswers?.[CUP_LABELS[idx - 1]]
-                        ) &&
-                          activeRollingCup !== CUP_LABELS[idx - 1]);
-
-                      const correctPlayers = participants.filter(
-                        (p) => p.submitted && p.answers?.[cup] === revealedBeer
-                      );
-
-                      return (
-                        <div
-                          key={cup}
-                          className={`rounded-3xl p-4 sm:p-5 border-2 transition-all ${
-                            isRevealed
-                              ? 'bg-gradient-to-r from-amber-100 via-yellow-50 to-white border-amber-400 shadow-md animate-pop-reveal'
-                              : isCurrentlyRolling
-                              ? 'bg-amber-900 text-amber-50 border-amber-400 animate-pulse shadow-xl'
-                              : 'bg-white border-amber-200'
-                          }`}
-                        >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                            <div className="flex items-center gap-4">
-                              <div
-                                className={`w-14 h-14 rounded-2xl font-black text-2xl flex items-center justify-center shadow-md shrink-0 ${
-                                  isRevealed
-                                    ? 'bg-gradient-to-br from-amber-500 to-yellow-500 text-white'
-                                    : 'bg-amber-950 text-amber-300'
-                                }`}
-                              >
-                                {cup}
-                              </div>
-
-                              <div>
-                                <div
-                                  className={`text-xs font-extrabold ${
-                                    isCurrentlyRolling
-                                      ? 'text-amber-300'
-                                      : 'text-amber-700'
-                                  }`}
-                                >
-                                  カップ {cup} のビール
-                                </div>
-
-                                {isCurrentlyRolling ? (
-                                  <div className="text-xl sm:text-2xl font-black text-amber-200 flex items-center gap-2 mt-1">
-                                    <span>🥁 ドラムロール中...！！</span>
-                                  </div>
-                                ) : isRevealed ? (
-                                  <div className="text-xl sm:text-2xl font-black text-amber-950 mt-0.5">
-                                    🍺 {revealedBeer}
-                                  </div>
-                                ) : (
-                                  <div className="text-base font-bold text-stone-400 mt-0.5">
-                                    ？？？ 未発表 ？？？
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-
-                            {!isRevealed && !isCurrentlyRolling && (
-                              <button
-                                disabled={
-                                  Boolean(revealingCup) ||
-                                  Boolean(activeRollingCup)
-                                }
-                                onClick={() => handleRevealSingleCup(cup)}
-                                className={`px-6 py-3.5 rounded-2xl font-black text-sm sm:text-base shadow-lg transition flex items-center justify-center gap-2 shrink-0 ${
-                                  prevCupRevealed
-                                    ? 'bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 scale-100'
-                                    : 'bg-amber-200/70 hover:bg-amber-300 text-amber-900 text-xs'
-                                }`}
-                              >
-                                <Sparkles className="w-5 h-5" />
-                                <span>カップ {cup} の正解を発表！</span>
-                              </button>
-                            )}
-
-                            {isRevealed && (
-                              <div className="sm:text-right">
-                                <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs">
-                                  正解者: {correctPlayers.length} /{' '}
-                                  {
-                                    participants.filter((p) => p.submitted)
-                                      .length
-                                  }{' '}
-                                  名
-                                </span>
-                              </div>
-                            )}
-                          </div>
-
-                          {isRevealed && (
-                            <div className="mt-3 pt-3 border-t border-amber-200/80 flex flex-wrap items-center gap-1.5">
-                              <span className="text-xs font-bold text-amber-800 mr-1">
-                                ⭕ 正解した人:
-                              </span>
-                              {correctPlayers.length === 0 ? (
-                                <span className="text-xs font-bold text-stone-500">
-                                  なんと正解者ゼロ！難問でした！
-                                </span>
-                              ) : (
-                                correctPlayers.map((cp) => (
-                                  <span
-                                    key={cp.id}
-                                    className="px-2.5 py-1 rounded-lg bg-emerald-500 text-white font-extrabold text-xs shadow-sm"
-                                  >
-                                    {cp.nickname}
-                                  </span>
-                                ))
-                              )}
-                            </div>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  {visibleRevealedCount === TOTAL_CUPS && !activeRollingCup && (
-                    <div className="pt-4 border-t-2 border-amber-300 space-y-3">
-                      <div className="p-4 rounded-2xl bg-purple-950 text-amber-100 flex items-center justify-between flex-wrap gap-2">
-                        <div className="text-sm font-bold">
-                          ✨ 注がれていなかった幻のビール：
-                          <strong className="text-amber-300 text-base ml-1">
-                            {secretAnswersData?.dummyBeer}
-                          </strong>
-                        </div>
-                        <span className="text-xs text-purple-200">
-                          全{TOTAL_CUPS}杯の正解が出揃いました！
-                        </span>
-                      </div>
-
-                      <button
-                        onClick={handlePublishFinalRanking}
-                        className="w-full py-5 px-6 rounded-3xl bg-gradient-to-r from-yellow-400 via-amber-500 to-orange-500 hover:from-yellow-300 hover:to-amber-400 text-amber-950 font-black text-xl shadow-2xl transition transform hover:scale-[1.01] flex items-center justify-center gap-3"
-                      >
-                        <Trophy className="w-7 h-7" />
-                        <span>最終ランキング＆特別コメントを一斉発表！</span>
-                      </button>
-                    </div>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {roomData.status === 'finished' && (
-              <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-400 space-y-6">
-                <div className="text-center space-y-2">
-                  <div className="flex items-center justify-center gap-2 flex-wrap">
-                    <div className="inline-flex items-center gap-2 px-4 py-1 rounded-full bg-amber-300 text-amber-950 font-black text-xs">
-                      <Trophy className="w-4 h-4" />
-                      <span>FINAL RANKING & DETAILS</span>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => triggerGrandFinaleSequence()}
-                      className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-950 hover:bg-stone-800 text-yellow-300 font-black text-xs shadow transition"
-                    >
-                      <PartyPopper className="w-3.5 h-3.5" />
-                      <span>ド派手な結果発表エフェクトをもう一度再生！</span>
-                    </button>
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl font-black text-amber-950">
-                    ききビール大会 最終結果！
-                  </h2>
-                </div>
-
-                <div className="rounded-2xl bg-amber-100/90 border-2 border-amber-300 p-4 space-y-3">
-                  <div className="flex items-center justify-between flex-wrap gap-2">
-                    <span className="text-xs font-black text-amber-900 uppercase tracking-wider">
-                      🍺 今回の正解ラインナップ（カップ A〜D）
-                    </span>
-                    {finalRankingInfo.dummyBeer && (
-                      <span className="text-xs font-black text-purple-900 bg-purple-200/90 border border-purple-400 px-3 py-1 rounded-full">
-                        👻 注がれていなかった幻のビール：
-                        {finalRankingInfo.dummyBeer}
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                    {CUP_LABELS.map((cup) => {
-                      const truth =
-                        roomData.allTrueAnswers?.[cup] ||
-                        secretAnswersData?.trueAnswers?.[cup] ||
-                        roomData.revealedAnswers?.[cup];
-                      return (
-                        <div
-                          key={cup}
-                          className="bg-white rounded-xl p-2.5 border border-amber-300 flex sm:flex-col items-center sm:items-start gap-2 sm:gap-1 shadow-sm"
-                        >
-                          <span className="w-7 h-7 rounded-lg bg-amber-500 text-white font-black text-sm flex items-center justify-center shrink-0">
-                            {cup}
-                          </span><BeerCanVisual beerName={truth} size="lg" />
-                          <span className="text-xs font-black text-amber-950 leading-snug">
-                            {truth}
-                          </span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-3.5">
-                  {finalRankingInfo.rankedParticipants.map((p) => {
-                    const isFirst = p.rank === 1;
-                    const commentObj = !isFirst
-                      ? getPersonalizedComment(p)
-                      : null;
-                    const isExpanded = expandedPlayerId === p.id;
-                    const truthMap =
-                      roomData.allTrueAnswers ||
-                      secretAnswersData?.trueAnswers ||
-                      roomData.revealedAnswers ||
-                      {};
-
-                    return (
-                      <div
-                        key={p.id}
-                        className={`rounded-3xl border-2 transition overflow-hidden ${
-                          isFirst
-                            ? 'bg-gradient-to-r from-yellow-200 via-amber-100 to-yellow-50 border-amber-500 shadow-lg'
-                            : 'bg-white border-amber-200 shadow-sm'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setExpandedPlayerId((prev) =>
-                              prev === p.id ? null : p.id
-                            )
-                          }
-                          className="w-full text-left p-4 sm:p-5 hover:bg-amber-400/10 transition"
-                        >
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                            <div className="flex items-center gap-3.5">
-                              <div
-                                className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-xl shrink-0 shadow ${
-                                  isFirst
-                                    ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-white'
-                                    : p.rank === 2
-                                    ? 'bg-stone-300 text-stone-800'
-                                    : p.rank === 3
-                                    ? 'bg-amber-700 text-amber-100'
-                                    : 'bg-amber-100 text-amber-900'
-                                }`}
-                              >
-                                {isFirst ? (
-                                  <Crown className="w-7 h-7" />
-                                ) : (
-                                  `${p.rank}位`
-                                )}
-                              </div>
-
-                              <div>
-                                <div className="flex items-center gap-2 flex-wrap">
-                                  <span className="font-black text-lg sm:text-xl text-amber-950">
-                                    {p.nickname}
-                                  </span>
-                                  {isFirst && (
-                                    <span className="px-2.5 py-0.5 rounded-full bg-amber-500 text-white text-xs font-black">
-                                      👑 第1位 マイスター！
-                                    </span>
-                                  )}
-                                  {p.pickedDummy && (
-                                    <span className="px-2.5 py-0.5 rounded-full bg-purple-600 text-white text-xs font-extrabold">
-                                      ✨ 魔法の舌（幻ビール選択）
-                                    </span>
-                                  )}
-                                </div>
-                                {!isFirst && commentObj ? (
-                                  <p className="text-xs font-bold text-amber-800 mt-1">
-                                    💬 {commentObj.mainComment}
-                                  </p>
-                                ) : (
-                                  <p className="text-xs font-bold text-amber-800 mt-1">
-                                    ✨ 黄金に輝く伝説の「神の舌」認定！
-                                  </p>
-                                )}
-
-                                <div className="flex flex-wrap items-center gap-1.5 mt-2">
-                                  {CUP_LABELS.map((cup) => {
-                                    const ans = p.answers?.[cup];
-                                    const truth = truthMap[cup];
-                                    const ok = ans && truth && ans === truth;
-                                    const isDummy = ans && dummyBeerSet.has(ans);
-                                    return (
-                                      <span
-                                        key={cup}
-                                        className={`px-2 py-0.5 rounded-md text-[11px] font-black border ${
-                                          ok
-                                            ? 'bg-emerald-500 text-white border-emerald-600'
-                                            : isDummy
-                                            ? 'bg-purple-600 text-white border-purple-700'
-                                            : 'bg-rose-100 text-rose-800 border-rose-300'
-                                        }`}
-                                      >
-                                        {cup}:{ok ? '⭕' : isDummy ? '👻' : '❌'}
-                                      </span>
-                                    );
-                                  })}
-                                  <span className="text-[11px] font-extrabold text-amber-700 underline ml-1">
-                                    {isExpanded
-                                      ? '▲ 個別シートを閉じる'
-                                      : '▼ 個別結果＆回答内訳を見る'}
-                                  </span>
-                                </div>
-                              </div>
-                            </div>
-
-                            <div className="sm:text-right shrink-0">
-                              <span className="text-xs font-bold text-amber-700 block">
-                                正解数
-                              </span>
-                              <span className="text-2xl font-black text-amber-950">
-                                {TOTAL_CUPS}問中 {p.correctCount}問正解
-                              </span>
-                            </div>
-                          </div>
-                        </button>
-
-                        {isExpanded && (
-                          <div className="px-4 pb-5 pt-3 bg-amber-50/90 border-t-2 border-amber-200 space-y-3">
-                            <div
-                              className={`rounded-2xl p-3.5 border text-xs font-bold ${
-                                isFirst
-                                  ? 'bg-gradient-to-r from-amber-950 to-stone-900 text-yellow-300 border-yellow-400'
-                                  : commentObj?.isMagicTongue
-                                  ? 'bg-purple-950 text-purple-100 border-purple-400'
-                                  : 'bg-white text-amber-900 border-amber-300'
-                              }`}
-                            >
-                              <div className="font-black text-sm mb-0.5">
-                                📱 {p.nickname} さんに表示された結果コメント：
-                              </div>
-                              {isFirst ? (
-                                <p>
-                                  🎉 第1位！黄金に輝く伝説の「神の舌」認定！違いがわかる最高のビールマイスターです🍻
-                                </p>
-                              ) : (
-                                <>
-                                  <p className="font-black text-amber-500">
-                                    【{commentObj?.badge}】
-                                    {commentObj?.mainComment}
-                                  </p>
-                                  <p className="opacity-90 mt-0.5">
-                                    {commentObj?.subComment}
-                                  </p>
-                                </>
-                              )}
-                            </div>
-
-                            <div className="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                              {CUP_LABELS.map((cup) => {
-                                const ans = p.answers?.[cup];
-                                const truth = truthMap[cup];
-                                const ok = ans && truth && ans === truth;
-                                const isDummy = ans && dummyBeerSet.has(ans);
-                                return (
-                                  <div
-                                    key={cup}
-                                    className={`rounded-xl p-2.5 border text-xs ${
-                                      ok
-                                        ? 'bg-emerald-50 border-emerald-400'
-                                        : isDummy
-                                        ? 'bg-purple-50 border-purple-400'
-                                        : 'bg-rose-50/70 border-rose-300'
-                                    }`}
-                                  >
-                                    <div className="flex items-center justify-between font-black mb-1">
-                                      <span>カップ {cup}</span>
-                                      <span>
-                                        {ok ? '⭕正解' : isDummy ? '👻幻!' : '❌'}
-                                      </span>
-                                    </div>
-                                    <div className="font-extrabold text-amber-950">
-                                      予想: {ans || '未回答'}
-                                    </div>
-                                    {!ok && (
-                                      <div className="text-[11px] font-bold text-amber-700 mt-0.5">
-                                        正解: {truth}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-
-                <div className="pt-4 border-t border-amber-200 flex flex-wrap justify-between items-center gap-3">
-                  <button
-                    onClick={() => {
-                      setSetupStep(1);
-                      setViewMode('host_setup');
-                    }}
-                    className="px-5 py-3 rounded-2xl bg-amber-600 hover:bg-amber-500 text-white font-black text-sm transition shadow"
-                  >
-                    新しいききビール大会を開く
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        )}
-
-        {viewMode === 'player' && (
-          <div className="max-w-lg mx-auto space-y-6">
-            {!roomData ? (
-              <div className="bg-amber-50 text-amber-950 rounded-3xl p-7 text-center shadow-2xl border-4 border-amber-300 space-y-4">
-                <AlertCircle className="w-12 h-12 text-amber-600 mx-auto" />
-                <h2 className="text-xl font-black">
-                  ルーム「{roomCode}」を探しています...
-                </h2>
-                <button
-                  onClick={() => setViewMode('home')}
-                  className="px-6 py-3 rounded-2xl bg-amber-500 text-amber-950 font-black text-sm"
-                >
-                  トップ画面へ戻る
-                </button>
-              </div>
-            ) : !currentParticipant ? (
-              <div className="bg-amber-50 text-amber-950 rounded-3xl p-6 sm:p-8 shadow-2xl border-4 border-amber-300 space-y-6">
-                <div className="text-center space-y-2">
-                  <div className="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-amber-600 text-white flex items-center justify-center mx-auto shadow-lg">
-                    <Beer className="w-9 h-9" />
-                  </div>
-                  <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 border border-emerald-300 text-emerald-900 font-extrabold text-xs">
-                    ✅ 大会ルームに接続しました！
-                  </span>
-                  <h2 className="text-2xl font-black">
-                    ききビール大会へようこそ！
-                  </h2>
-                  <p className="text-sm text-amber-800">
-                    あなたのニックネームを入力するだけで、すぐに回答を始められます🍺
-                  </p>
-                </div>
-
-                <form onSubmit={handleRegisterNickname} className="space-y-4">
-                  <div>
-                    <label className="block text-xs font-extrabold text-amber-800 mb-1.5">
-                      あなたのニックネーム
-                    </label>
-                    <input
-                      type="text"
-                      maxLength={20}
-                      value={nicknameInput}
-                      onChange={(e) => setNicknameInput(e.target.value)}
-                      placeholder="例：ビール大好きタロウ"
-                      className="w-full px-4 py-3.5 rounded-2xl bg-white border-2 border-amber-300 focus:border-amber-600 font-bold text-base text-amber-950 focus:outline-none shadow-inner"
-                      autoFocus
-                    />
-                  </div>
-
-                  <button
-                    type="submit"
-                    className="w-full py-4 rounded-2xl bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950 font-black text-lg shadow-xl transition flex items-center justify-center gap-2"
-                  >
-                    <span>参加してビールを予想する！</span>
-                    <ArrowRight className="w-5 h-5" />
-                  </button>
-                </form>
-
-                <div className="pt-3 border-t border-amber-200 text-center space-y-2">
-                  {roomData.hostId === authUser?.uid && (
-                    <div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          hostedRoomCodeRef.current = roomCode;
-                          setViewMode('host_room');
-                        }}
-                        className="text-xs font-black text-amber-800 bg-amber-200/80 hover:bg-amber-300 px-3.5 py-1.5 rounded-xl transition"
-                      >
-                        👑 このルームの司会者管理画面に切り替える（PCリロード時）
-                      </button>
-                    </div>
-                  )}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      manualModeSelectedRef.current = true;
-                      setSetupStep(1);
-                      setViewMode('host_setup');
-                    }}
-                    className="text-xs font-bold text-amber-700 hover:text-amber-950 underline block mx-auto"
-                  >
-                    新しく自分が司会者として大会を開く場合はこちら
-                  </button>
-                </div>
-              </div>
-            ) : (!currentParticipant.submitted || isEditingSubmitted) &&
-              roomData.status === 'waiting' ? (
-              <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-7 shadow-2xl border-4 border-amber-300 space-y-6">
-                <div className="flex items-center justify-between border-b border-amber-200 pb-3">
-                  <div>
-                    <span className="text-xs font-extrabold text-amber-700">
-                      チャレンジャー: {currentParticipant.nickname} さん
-                    </span>
-                    <h2 className="text-xl sm:text-2xl font-black">
-                      {currentParticipant.submitted
-                        ? '予想を修正中...'
-                        : `${TOTAL_CUPS}杯のビールを予想しよう！`}
-                    </h2>
-                  </div>
-                  <span className="px-3 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
-                    ROOM {roomCode}
-                  </span>
-                </div>
-
-                <div className="p-3.5 rounded-2xl bg-amber-100 border border-amber-300 text-xs text-amber-950 font-bold leading-relaxed">
-                  💡 候補は{' '}
-                  <strong>{roomData.beers?.length || 5}種類のビール</strong>{' '}
-                  ですが、カップ A〜D に注がれているのは{' '}
-                  <strong className="text-rose-700 underline">
-                    すべて異なる{TOTAL_CUPS}種類だけ
-                  </strong>{' '}
-                  です！（同じビールを2つのカップで選ぶことはできません）
-                </div>
-
-                <div className="space-y-4">
-                  {CUP_LABELS.map((cup) => {
-                    const currentChoice = playerChoices[cup];
-                    const isCupDuplicated =
-                      playerDuplicateInfo.duplicateCupSet.has(cup);
-                    const duplicatedOtherCups = currentChoice
-                      ? CUP_LABELS.filter(
-                          (other) =>
-                            other !== cup &&
-                            playerChoices[other] === currentChoice
-                        )
-                      : [];
-
-                    return (
-                      <div
-                        key={cup}
-                        className={`rounded-2xl p-4 border-2 shadow-sm space-y-3 transition ${
-                          isCupDuplicated
-                            ? 'bg-rose-50/90 border-rose-400 ring-2 ring-rose-300/60'
-                            : 'bg-white border-amber-200'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-2.5">
-                            <span
-                              className={`w-9 h-9 rounded-xl text-white font-black text-lg flex items-center justify-center shadow ${
-                                isCupDuplicated
-                                  ? 'bg-gradient-to-br from-rose-500 to-red-600'
-                                  : 'bg-gradient-to-br from-amber-400 to-amber-600'
-                              }`}
-                            >
-                              {cup}
-                            </span>
-                            <span className="font-black text-base">
-                              カップ {cup} はどれ？
-                            </span>
-                          </div>
-                          {isCupDuplicated ? (
-                            <span className="text-xs font-black text-white bg-rose-600 px-2.5 py-1 rounded-full shadow-sm">
-                              ⚠️ カップ{duplicatedOtherCups.join('・')}と重複！
-                            </span>
-                          ) : currentChoice ? (
-                            <span className="text-xs font-extrabold text-emerald-700 bg-emerald-100 px-2.5 py-1 rounded-full">
-                              選択済み
-                            </span>
-                          ) : (
-                            <span className="text-xs font-bold text-stone-400">
-                              未選択
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="grid grid-cols-1 gap-2">
-                          {(roomData.beers || []).map((beerName) => {
-                            const isSelected = currentChoice === beerName;
-                            const otherCupsUsingThis = CUP_LABELS.filter(
-                              (other) =>
-                                other !== cup &&
-                                playerChoices[other] === beerName
-                            );
-                            const isConflictSelected =
-                              isSelected && otherCupsUsingThis.length > 0;
-
-                            return (
-                              <button
-                                key={beerName}
-                                type="button"
-                                onClick={() => {
-                                  setPlayerSubmitError('');
-                                  setPlayerChoices((prev) => ({
-                                    ...prev,
-                                    [cup]: beerName,
-                                  }));
-                                }}
-                                className={`w-full text-left px-3.5 py-2.5 rounded-xl border-2 font-bold text-sm transition flex items-center justify-between gap-2 ${
-                                  isConflictSelected
-                                    ? 'bg-rose-600 border-rose-700 text-white shadow-md'
-                                    : isSelected
-                                    ? 'bg-amber-500 border-amber-600 text-amber-950 shadow-md'
-                                    : otherCupsUsingThis.length > 0
-                                    ? 'bg-stone-100/80 border-stone-200 text-stone-500 hover:bg-amber-100/60'
-                                    : 'bg-amber-50/50 border-amber-200/80 text-amber-950 hover:bg-amber-100'
-                                }`}
-                              >
-                                <span className="flex items-center gap-2">
-                                  <span
-                                    className={`w-4 h-4 rounded-full border flex items-center justify-center shrink-0 ${
-                                      isConflictSelected
-                                        ? 'border-white bg-white text-rose-600'
-                                        : isSelected
-                                        ? 'border-amber-950 bg-amber-950 text-amber-300'
-                                        : 'border-amber-400 bg-white'
-                                    }`}
-                                  >
-                                    {isSelected && '✓'}
-                                  </span>
-                                  <span>{beerName}</span>
-                                </span>
-
-                                {otherCupsUsingThis.length > 0 && (
-                                  <span
-                                    className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
-                                      isConflictSelected
-                                        ? 'bg-white text-rose-700'
-                                        : 'text-amber-800 bg-amber-200/80'
-                                    }`}
-                                  >
-                                    {isConflictSelected
-                                      ? `⚠️ ${otherCupsUsingThis.join('・')}と重複`
-                                      : `${otherCupsUsingThis.join('・')}で選択中`}
-                                  </span>
-                                )}
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    );
-                  })}
-                </div>
-
-                {(playerDuplicateInfo.hasDuplicates || playerSubmitError) && (
-                  <div className="p-4 rounded-2xl bg-rose-100 border-2 border-rose-500 text-rose-950 text-xs sm:text-sm font-black flex items-start gap-2.5 shadow-md">
-                    <AlertCircle className="w-5 h-5 text-rose-600 shrink-0 mt-0.5" />
-                    <div className="space-y-1">
-                      {playerDuplicateInfo.hasDuplicates ? (
-                        <>
-                          <div>
-                            ⚠️ 同じビールが複数のカップで選ばれているため提出できません！
-                          </div>
-                          <div className="text-xs font-bold text-rose-800">
-                            重複中：
-                            {playerDuplicateInfo.duplicateGroups
-                              .map(
-                                (g) =>
-                                  `「${g.beer}」（カップ${g.cups.join('・')}）`
-                              )
-                              .join('、')}
-                          </div>
-                        </>
-                      ) : (
-                        <div>{playerSubmitError}</div>
-                      )}
-                    </div>
-                  </div>
-                )}
-
-                <div className="space-y-2.5">
-                  <button
-                    disabled={isSubmittingAnswer}
-                    onClick={handleSubmitPlayerAnswers}
-                    className={`w-full py-4 px-6 rounded-2xl disabled:opacity-40 font-black text-lg shadow-xl transition ${
-                      playerDuplicateInfo.hasDuplicates
-                        ? 'bg-rose-200 hover:bg-rose-300 text-rose-900 border-2 border-rose-400'
-                        : 'bg-gradient-to-r from-amber-600 via-amber-500 to-yellow-500 hover:from-amber-500 hover:to-yellow-400 text-amber-950'
-                    }`}
-                  >
-                    {isSubmittingAnswer
-                      ? '送信中...'
-                      : playerDuplicateInfo.hasDuplicates
-                      ? '⚠️ 重複している回答を直してください'
-                      : currentParticipant.submitted
-                      ? '修正した回答で再提出する！'
-                      : 'この予想で回答を提出する！'}
-                  </button>
-
-                  {currentParticipant.submitted && (
-                    <button
-                      type="button"
-                      onClick={() => setIsEditingSubmitted(false)}
-                      className="w-full py-2.5 rounded-xl bg-amber-200/70 hover:bg-amber-200 text-amber-900 font-bold text-xs transition"
-                    >
-                      修正をやめて回答シートに戻る
-                    </button>
-                  )}
-                </div>
-              </div>
-            ) : (
-              <div className="space-y-6">
-                {roomData.status === 'finished' && myFinalResult && (
-                  <div className="animate-pop-reveal space-y-4">
-                    <div className="bg-amber-950/85 border-2 border-amber-400/50 rounded-2xl p-2.5 flex flex-col gap-2.5 shadow-xl">
-                      <div className="grid grid-cols-3 gap-1.5">
-                        {[
-                          { id: 'both', label: '✨ 両方見る' },
-                          { id: 'mine', label: '🍺 自分の結果' },
-                          {
-                            id: 'ranking',
-                            label: `🏆 全体順位(${finalRankingInfo.rankedParticipants.length})`,
-                          },
-                        ].map((tab) => (
-                          <button
-                            key={tab.id}
-                            type="button"
-                            onClick={() => setPlayerResultTab(tab.id)}
-                            className={`py-2 px-2 rounded-xl font-black text-xs transition ${
-                              playerResultTab === tab.id
-                                ? 'bg-gradient-to-r from-yellow-300 to-amber-400 text-amber-950 shadow'
-                                : 'bg-stone-900/80 text-amber-200 hover:bg-stone-800'
-                            }`}
-                          >
-                            {tab.label}
-                          </button>
-                        ))}
-                      </div>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          triggerGrandFinaleSequence({
-                            isMagicOnly:
-                              myFinalResult.rank !== 1 &&
-                              myFinalResult.pickedDummy,
-                            showConfetti: myFinalResult.rank === 1,
-                          })
-                        }
-                        className="w-full py-2 px-4 rounded-xl bg-amber-400/20 hover:bg-amber-400/30 text-yellow-300 font-black text-xs border border-yellow-300/40 flex items-center justify-center gap-1.5 transition"
-                      >
-                        <PartyPopper className="w-4 h-4" />
-                        <span>
-                          🎉 大げさな結果発表エフェクトをもう一度見る！
-                        </span>
-                      </button>
-                    </div>
-
-                    {playerResultTab !== 'ranking' &&
-                      (myFinalResult.rank === 1 ? (
-                        <div className="relative rounded-3xl p-6 sm:p-8 bg-gradient-to-b from-yellow-300 via-amber-400 to-amber-600 text-amber-950 shadow-[0_0_60px_rgba(251,191,36,0.75)] border-4 border-yellow-100 overflow-hidden text-center space-y-5">
-                          <div className="w-24 h-24 rounded-full bg-gradient-to-br from-yellow-100 to-amber-300 mx-auto flex items-center justify-center shadow-2xl border-4 border-white animate-bounce">
-                            <Trophy className="w-14 h-14 text-amber-700" />
-                          </div>
-
-                          <div className="space-y-1">
-                            <div className="inline-flex items-center gap-1.5 px-4 py-1 rounded-full bg-amber-950 text-yellow-300 font-black text-xs tracking-widest uppercase shadow">
-                              <Crown className="w-4 h-4 text-yellow-300" />
-                              <span>CHAMPION OF BEER TASTING</span>
-                            </div>
-                            <h2 className="text-4xl sm:text-5xl font-black tracking-tight text-amber-950 drop-shadow-sm pt-1">
-                              🎉 第 1 位 🎉
-                            </h2>
-                            <p className="text-lg font-black text-amber-950/90">
-                              おめでとうございます、{myFinalResult.nickname}{' '}
-                              さん！
-                            </p>
-                          </div>
-
-                          <div className="bg-white/90 backdrop-blur rounded-2xl p-4 shadow-inner border-2 border-yellow-200">
-                            <div className="text-xs font-extrabold text-amber-700">
-                              あなたの最終スコア
-                            </div>
-                            <div className="text-3xl sm:text-4xl font-black text-amber-950 mt-0.5">
-                              {TOTAL_CUPS}問中 {myFinalResult.correctCount}問正解！
-                            </div>
-                          </div>
-
-                          <div className="bg-amber-950/90 text-amber-100 rounded-2xl p-4 text-sm font-bold leading-relaxed shadow-lg border border-yellow-300/40">
-                            ✨ 黄金に輝く伝説の「神の舌」認定！ ✨
-                            <br />
-                            違いがわかる最高のビールマイスターです！勝利の美酒で乾杯しましょう🍻
-                          </div>
-                        </div>
-                      ) : (
-                        (() => {
-                          const comment = getPersonalizedComment(myFinalResult);
-                          return (
-                            <div className="rounded-3xl p-6 sm:p-7 bg-gradient-to-b from-amber-50 to-amber-100 text-amber-950 shadow-2xl border-4 border-amber-300 text-center space-y-5">
-                              <div className="space-y-1">
-                                <span className="inline-flex items-center gap-1.5 px-3.5 py-1 rounded-full bg-amber-300 text-amber-950 font-extrabold text-xs">
-                                  <Award className="w-4 h-4" />
-                                  <span>あなたの最終結果</span>
-                                </span>
-                                <div className="text-4xl font-black text-amber-950 pt-1">
-                                  第 {myFinalResult.rank} 位
-                                </div>
-                                <div className="text-xl font-black text-amber-800">
-                                  {TOTAL_CUPS}問中 {myFinalResult.correctCount}問正解！
-                                </div>
-                              </div>
-
-                              {comment && (
-                                <div
-                                  className={`rounded-2xl p-5 text-left shadow-lg border-2 space-y-2 ${
-                                    comment.isMagicTongue
-                                      ? 'bg-gradient-to-br from-purple-950 via-indigo-950 to-amber-950 text-amber-50 border-purple-400'
-                                      : 'bg-white text-amber-950 border-amber-300'
-                                  }`}
-                                >
-                                  <div
-                                    className={`inline-block px-3 py-1 rounded-full text-xs font-black ${
-                                      comment.isMagicTongue
-                                        ? 'bg-purple-400 text-purple-950'
-                                        : 'bg-amber-200 text-amber-900'
-                                    }`}
-                                  >
-                                    {comment.badge}
-                                  </div>
-                                  <p
-                                    className={`text-base sm:text-lg font-black leading-snug ${
-                                      comment.isMagicTongue
-                                        ? 'text-amber-300'
-                                        : 'text-amber-950'
-                                    }`}
-                                  >
-                                    {comment.mainComment}
-                                  </p>
-                                  <p
-                                    className={`text-xs font-bold leading-relaxed ${
-                                      comment.isMagicTongue
-                                        ? 'text-purple-200'
-                                        : 'text-amber-800'
-                                    }`}
-                                  >
-                                    {comment.subComment}
-                                  </p>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })()
-                      ))}
-                  </div>
-                )}
-
-                {(roomData.status !== 'finished' ||
-                  playerResultTab !== 'ranking') && (
-                  <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-300 space-y-4">
-                    <div className="flex items-center justify-between border-b border-amber-200 pb-3">
-                      <div>
-                        <div className="text-xs font-extrabold text-amber-700">
-                          {currentParticipant.nickname} さんの回答シート
-                        </div>
-                        <h3 className="text-lg sm:text-xl font-black">
-                          {roomData.status === 'waiting' &&
-                            '司会者の正解発表を待っています...'}
-                          {roomData.status === 'revealing' &&
-                            '🥁 リアルタイム正解発表中！'}
-                          {roomData.status === 'finished' &&
-                            'あなたの回答と正解一覧'}
-                        </h3>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {roomData.status === 'waiting' && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setPlayerChoices({
-                                A: currentParticipant.answers?.A || '',
-                                B: currentParticipant.answers?.B || '',
-                                C: currentParticipant.answers?.C || '',
-                                D: currentParticipant.answers?.D || '',
-                              });
-                              setPlayerSubmitError('');
-                              setIsEditingSubmitted(true);
-                            }}
-                            className="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-amber-950 font-black text-xs flex items-center gap-1 shadow transition"
-                          >
-                            <Edit3 className="w-3.5 h-3.5" />
-                            <span>回答を修正</span>
-                          </button>
-                        )}
-                        <div className="px-3 py-1.5 rounded-xl bg-amber-200 text-amber-950 font-black text-xs">
-                          公開済み: {visibleRevealedCount} / {TOTAL_CUPS}
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="space-y-3">
-                      {CUP_LABELS.map((cup) => {
-                        const myAns = currentParticipant.answers?.[cup];
-<BeerCanVisual beerName={revealedTruth} size="sm" className="mx-1 align-middle" />
-{revealedTruth}                        const isRevealed =
-                          Boolean(revealedTruth) && activeRollingCup !== cup;
-                        const isCorrect = isRevealed && myAns === revealedTruth;
-                        const isDummyPick =
-                          roomData.status === 'finished' &&
-                          Boolean(myAns) &&
-                          dummyBeerSet.has(myAns);
-
-                        return (
-                          <div
-                            key={cup}
-                            className={`rounded-2xl p-4 border-2 transition-all ${
-                              !isRevealed
-                                ? 'bg-white border-amber-200'
-                                : isCorrect
-                                ? 'bg-emerald-50 border-emerald-400 shadow-md animate-pop-reveal'
-                                : 'bg-rose-50/80 border-rose-300 animate-pop-reveal'
-                            }`}
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex items-start gap-3">
-                                <div
-                                  className={`w-10 h-10 rounded-xl font-black text-lg flex items-center justify-center shrink-0 shadow ${
-                                    !isRevealed
-                                      ? 'bg-amber-500 text-white'
-                                      : isCorrect
-                                      ? 'bg-emerald-500 text-white'
-                                      : 'bg-rose-500 text-white'
-                                  }`}
-                                >
-                                  {cup}
-                                </div>
-
-                                <div className="space-y-1">
-                                  <div className="text-xs font-bold text-amber-800">
-                                    あなたの予想:
-                                  </div>
-                                  <div className="font-black text-sm sm:text-base text-amber-950 flex items-center gap-1.5 flex-wrap">
-                                    <span>{myAns || '（未回答）'}</span>
-                                    {isDummyPick && (
-                                      <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">
-                                        👻 幻のダミービール！
-                                      </span>
-                                    )}
-                                  </div>
-
-                                  {isRevealed ? (
-                                    <div className="pt-1 text-xs sm:text-sm font-extrabold text-amber-900">
-                                      👉 正解:{' '}
-                                      <span className="underline decoration-amber-500 decoration-2">
-                                        {revealedTruth}
-                                      </span>
-                                    </div>
-                                  ) : (
-                                    <div className="pt-1 text-xs font-bold text-stone-400">
-                                      👉 正解: ドキドキ発表待ち...
-                                    </div>
-                                  )}
-                                </div>
-                              </div>
-
-                              <div className="shrink-0">
-                                {!isRevealed ? (
-                                  <span className="inline-block px-2.5 py-1 rounded-full bg-amber-100 text-amber-800 font-bold text-xs">
-                                    待機中
-                                  </span>
-                                ) : isCorrect ? (
-                                  <div className="flex flex-col items-center text-emerald-600">
-                                    <CheckCircle2 className="w-8 h-8 fill-emerald-100" />
-                                    <span className="text-[11px] font-black">
-                                      正解！⭕
-                                    </span>
-                                  </div>
-                                ) : (
-                                  <div className="flex flex-col items-center text-rose-600">
-                                    <XCircle className="w-8 h-8 fill-rose-100" />
-                                    <span className="text-[11px] font-black">
-                                      不正解❌
-                                    </span>
-                                  </div>
-                                )}
-                              </div>
-                            </div>
-                          </div>
-                        );
-                      })}
-                    </div>
-
-                    {roomData.status === 'finished' &&
-                      finalRankingInfo.dummyBeer && (
-                        <div className="p-3.5 rounded-2xl bg-purple-100 border border-purple-300 text-purple-950 text-xs font-bold text-center">
-                          👻 今回どのカップにも注がれていなかったビールは
-                          <strong className="mx-1 text-purple-900 underline">
-                            「{finalRankingInfo.dummyBeer}」
-                          </strong>
-                          でした！
-                        </div>
-                      )}
-                  </div>
-                )}
-
-                {roomData.status === 'finished' &&
-                  playerResultTab !== 'mine' && (
-                    <div className="bg-amber-50 text-amber-950 rounded-3xl p-5 sm:p-6 shadow-2xl border-4 border-amber-400 space-y-4">
-                      <div className="flex items-center justify-between border-b border-amber-200 pb-3">
-                        <div>
-                          <span className="text-xs font-extrabold text-amber-700 flex items-center gap-1">
-                            <Trophy className="w-3.5 h-3.5 text-amber-600" />
-                            <span>OVERALL RANKING</span>
-                          </span>
-                          <h3 className="text-lg sm:text-xl font-black">
-                            全体の順位＆みんなの回答
-                          </h3>
-                        </div>
-                        <span className="px-2.5 py-1 rounded-full bg-amber-200 text-amber-900 font-black text-xs">
-                          全 {finalRankingInfo.rankedParticipants.length} 名
-                        </span>
-                      </div>
-
-                      <div className="space-y-3">
-                        {finalRankingInfo.rankedParticipants.map((p) => {
-                          const isMe = p.id === activeActorId;
-                          const isFirst = p.rank === 1;
-                          const commentObj = !isFirst
-                            ? getPersonalizedComment(p)
-                            : null;
-                          const isExpanded = expandedPlayerId === p.id;
-                          const truthMap =
-                            roomData.allTrueAnswers ||
-                            roomData.revealedAnswers ||
-                            {};
-
-                          return (
-                            <div
-                              key={p.id}
-                              className={`rounded-2xl border-2 transition overflow-hidden ${
-                                isMe
-                                  ? 'bg-gradient-to-r from-amber-100 via-yellow-50 to-amber-100 border-amber-500 ring-2 ring-amber-400/60 shadow-md'
-                                  : isFirst
-                                  ? 'bg-yellow-50 border-amber-400 shadow-sm'
-                                  : 'bg-white border-amber-200'
-                              }`}
-                            >
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  setExpandedPlayerId((prev) =>
-                                    prev === p.id ? null : p.id
-                                  )
-                                }
-                                className="w-full text-left p-3.5 hover:bg-amber-400/10 transition"
-                              >
-                                <div className="flex items-center justify-between gap-2">
-                                  <div className="flex items-center gap-2.5 min-w-0">
-                                    <div
-                                      className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-sm shrink-0 shadow ${
-                                        isFirst
-                                          ? 'bg-gradient-to-br from-yellow-400 to-amber-600 text-white'
-                                          : p.rank === 2
-                                          ? 'bg-stone-300 text-stone-800'
-                                          : p.rank === 3
-                                          ? 'bg-amber-700 text-amber-100'
-                                          : 'bg-amber-100 text-amber-900'
-                                      }`}
-                                    >
-                                      {isFirst ? (
-                                        <Crown className="w-5 h-5" />
-                                      ) : (
-                                        `${p.rank}位`
-                                      )}
-                                    </div>
-
-                                    <div className="min-w-0">
-                                      <div className="flex items-center gap-1.5 flex-wrap">
-                                        <span className="font-black text-sm sm:text-base text-amber-950 truncate">
-                                          {p.nickname}
-                                        </span>
-                                        {isMe && (
-                                          <span className="px-2 py-0.5 rounded-full bg-emerald-600 text-white text-[10px] font-black">
-                                            あなた
-                                          </span>
-                                        )}
-                                        {p.pickedDummy && (
-                                          <span className="px-2 py-0.5 rounded-full bg-purple-600 text-white text-[10px] font-extrabold">
-                                            ✨魔法の舌
-                                          </span>
-                                        )}
-                                      </div>
-
-                                      <div className="flex flex-wrap items-center gap-1 mt-1">
-                                        {CUP_LABELS.map((cup) => {
-                                          const ans = p.answers?.[cup];
-                                          const truth = truthMap[cup];
-                                          const ok =
-                                            ans && truth && ans === truth;
-                                          const isDummy =
-                                            ans && dummyBeerSet.has(ans);
-                                          return (
-                                            <span
-                                              key={cup}
-                                              className={`px-1.5 py-0.5 rounded text-[10px] font-black ${
-                                                ok
-                                                  ? 'bg-emerald-500 text-white'
-                                                  : isDummy
-                                                  ? 'bg-purple-600 text-white'
-                                                  : 'bg-rose-100 text-rose-800'
-                                              }`}
-                                            >
-                                              {cup}:
-                                              {ok ? '⭕' : isDummy ? '👻' : '❌'}
-                                            </span>
-                                          );
-                                        })}
-                                      </div>
-                                    </div>
-                                  </div>
-
-                                  <div className="text-right shrink-0">
-                                    <div className="text-base sm:text-lg font-black text-amber-950">
-                                      {p.correctCount}/{TOTAL_CUPS}問
-                                    </div>
-                                    <div className="text-[10px] font-extrabold text-amber-700 underline">
-                                      {isExpanded ? '▲閉じる' : '▼回答内訳'}
-                                    </div>
-                                  </div>
-                                </div>
-                              </button>
-
-                              {isExpanded && (
-                                <div className="px-3.5 pb-3.5 pt-2.5 bg-amber-50/90 border-t border-amber-200 space-y-2 text-xs">
-                                  {!isFirst && commentObj && (
-                                    <div className="p-2.5 rounded-xl bg-white border border-amber-200 font-bold text-amber-900">
-                                      💬 {commentObj.mainComment}
-                                    </div>
-                                  )}
-                                  <div className="space-y-1.5">
-                                    {CUP_LABELS.map((cup) => {
-                                      const ans = p.answers?.[cup];
-                                      const truth = truthMap[cup];
-                                      const ok = ans && truth && ans === truth;
-                                      const isDummy =
-                                        ans && dummyBeerSet.has(ans);
-                                      return (
-                                        <div
-                                          key={cup}
-                                          className="flex items-center justify-between px-2.5 py-1.5 rounded-lg bg-white border border-amber-200/80"
-                                        >
-                                          <span className="font-black text-amber-900">
-                                            カップ {cup}:{' '}
-                                            <span className="text-amber-950">
-                                              {ans || '未回答'}
-                                            </span>
-                                          </span>
-                                          <span className="font-black shrink-0 ml-2">
-                                            {ok ? (
-                                              <span className="text-emerald-600">
-                                                ⭕ 正解
-                                              </span>
-                                            ) : isDummy ? (
-                                              <span className="text-purple-700">
-                                                👻 幻ビール
-                                              </span>
-                                            ) : (
-                                              <span className="text-rose-600">
-                                                ❌
-                                              </span>
-                                            )}
-                                          </span>
-                                        </div>
-                                      );
-                                    })}
-                                  </div>
-                                </div>
-                              )}
-                            </div>
-                          );
-                        })}
-                      </div>
-                    </div>
-                  )}
-              </div>
-            )}
-          </div>
-        )}
-      </main>
-    </div>
-  );
-}
